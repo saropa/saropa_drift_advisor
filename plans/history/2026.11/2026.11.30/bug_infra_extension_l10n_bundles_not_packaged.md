@@ -1,6 +1,6 @@
 # BUG: The extension's 11 translated `bundle.l10n.*.json` catalogs are never packaged — `vscode.l10n.t()` always returns English
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Extension
@@ -215,7 +215,10 @@ Zero `bundle.l10n` entries. The only `l10n`-named entries in the archive are com
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+- `extension/package.json`: added `"l10n": "./l10n"`.
+- `scripts/modules/ext_publish.py`: `stage_host_l10n_bundles()` mirrors `l10n/bundle.l10n*.json` into `extension/l10n/` before `vsce package`; VSIX verification now requires `extension/l10n/bundle.l10n.json` plus at least one translated locale bundle.
+- `.gitignore`: `extension/l10n/` ignored (root `l10n/` stays the single source).
+- Not done: mocha smoke test for German resolution (`vscode.l10n` cannot load bundles in the unit-test mock); the publish-time VSIX check is the guard.
 
 ---
 

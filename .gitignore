@@ -42,6 +42,8 @@ node_modules/
 # VS Code / Cursor extension (extension/)
 extension/node_modules/
 extension/out/
+# Generated copy of l10n/bundle.l10n*.json made at package time (single source: l10n/)
+extension/l10n/
 extension/*.vsix
 extension/CHANGELOG.md
 extension/ABOUT_SAROPA.md

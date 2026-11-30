@@ -4,6 +4,7 @@
 import glob
 import json
 import os
+import shutil
 import subprocess
 
 from modules.constants import (
@@ -16,6 +17,7 @@ from modules.constants import (
 )
 from modules.display import ask_yn, fail, heading, info, ok, print_cmd_output, warn
 from modules.ext_prereqs import get_ovsx_pat
+from modules.l10n.bundles import HOST_L10N_DIR
 from modules.utils import run, run_step
 
 
@@ -38,6 +40,30 @@ def confirm_publish(version: str) -> bool:
     return ask_yn("Proceed with publish?", default=False)
 
 
+def stage_host_l10n_bundles() -> bool:
+    """Mirror repo-root ``l10n/bundle.l10n*.json`` into ``extension/l10n/``.
+
+    Bug fixed: ``vscode.l10n`` only reads the folder named by the manifest's
+    ``"l10n"`` field, resolved inside the VSIX. The catalogs live at the repo
+    root (outside ``extension/``, so vsce never packaged them) and every
+    ``t()`` call silently returned English. The root copy stays the single
+    source of truth; the staged copy is gitignored and rebuilt each package.
+    The provenance/ sidecars are deliberately NOT copied (not runtime data).
+    """
+    dest = os.path.join(EXTENSION_DIR, "l10n")
+    sources = sorted(HOST_L10N_DIR.glob("bundle.l10n*.json"))
+    if not sources:
+        fail(f"No host l10n bundles found in {HOST_L10N_DIR}")
+        return False
+    # Wipe first so a locale deleted at the source cannot linger in the VSIX.
+    shutil.rmtree(dest, ignore_errors=True)
+    os.makedirs(dest)
+    for src in sources:
+        shutil.copy2(src, os.path.join(dest, src.name))
+    ok(f"Staged {len(sources)} host l10n bundles into extension/l10n/")
+    return True
+
+
 def step_package() -> str | None:
     """Package the extension into a .vsix file. Returns the file path.
 
@@ -47,6 +73,9 @@ def step_package() -> str | None:
     the compiled output was missing or ``.vscodeignore`` accidentally
     excluded the ``out/`` directory.
     """
+    # Bundles must exist inside extension/ before vsce runs or they are not packaged.
+    if not stage_host_l10n_bundles():
+        return None
     info("Packaging .vsix file...")
     result = run(
         ["npx", "@vscode/vsce", "package", "--no-dependencies"],
@@ -83,6 +112,9 @@ def step_package() -> str | None:
 _REQUIRED_VSIX_FILES = [
     "extension/out/extension.js",
     "extension/package.json",
+    # Base bundle proves the manifest "l10n" folder was packaged; without it
+    # every vscode.l10n.t() silently falls back to English.
+    "extension/l10n/bundle.l10n.json",
 ]
 
 
@@ -108,7 +140,15 @@ def _verify_vsix_contents(vsix_path: str) -> bool:
         )
         return False
 
-    ok("VSIX contents verified (entry point + package.json present)")
+    # At least one translated catalog (not just the English base) must ship.
+    if not any(
+        n.startswith("extension/l10n/bundle.l10n.") and n != "extension/l10n/bundle.l10n.json"
+        for n in names
+    ):
+        fail("VSIX contains no translated extension/l10n/bundle.l10n.<locale>.json files.")
+        return False
+
+    ok("VSIX contents verified (entry point, package.json, l10n bundles present)")
     return True
 
 
