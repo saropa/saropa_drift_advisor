@@ -53,7 +53,15 @@
         "**/.vs/**": true,
         "**/dependency_overrides/**/build/**": true,
         "**/dependency_overrides/**/.dart_tool/**": true,
-        "extension/drift-viewer-4.4.1.vsix": true
+        "extension/drift-viewer-4.4.1.vsix": true,
+        "**/.gradle/**": true,
+        "**/android/build/**": true,
+        "**/android/app/build/**": true,
+        "**/ios/build/**": true,
+        "**/ios/Pods/**": true,
+        "**/ios/.symlinks/**": true,
+        "**/DerivedData/**": true,
+        "extension/drift-viewer-4.5.1.vsix": true
     },
     "saropaCapture.integrations.adapters": [
         "packages",
