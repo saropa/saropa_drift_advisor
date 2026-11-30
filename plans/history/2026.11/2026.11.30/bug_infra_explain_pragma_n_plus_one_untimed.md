@@ -1,6 +1,6 @@
 # BUG: `/api/sql/explain` runs an unbounded, untimed N+1 PRAGMA sweep on the instrumented (user) query path
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Server
@@ -164,7 +164,7 @@ caller's `query` parameter because it was in scope.
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+`lib/src/server/sql_handler.dart`: new `_loadIndexesForTables` replaces the per-table/per-index PRAGMA loop with one `sqlite_master` + `pragma_index_list`/`pragma_index_info` query, routed through `_ctx.internalQuery` and bounded by `sqlStatementTimeout`. Falls back to the per-table loop (also internal + timed) when the host SQLite lacks table-valued PRAGMAs. Misleading comment in `handleExplainSql` corrected. Tests in `test/sql_handler_test.dart` updated; new test pins single round-trip. Proposed item 4 (per-generation cache) not implemented.
 
 ---
 
@@ -180,3 +180,7 @@ caller's `query` parameter because it was in scope.
 - What is blocked: nothing hard-blocked; Explain becomes slow and pollutes/evicts performance data.
 - Data risk: none.
 - Frequency: every Explain invocation.
+
+## Finish Report (2026-11-30)
+
+Scope: Dart (A). The Explain index-metadata sweep was N+1, untimed, and recorded as user workload. It now runs as one internal, timed query with a legacy fallback. `dart analyze` on sql_handler.dart: 0 issues. `dart test test/sql_handler_test.dart`: 6 passed. Not done: generation-scoped caching of index metadata.
