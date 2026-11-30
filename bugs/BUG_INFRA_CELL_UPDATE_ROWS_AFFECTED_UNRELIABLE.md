@@ -1,6 +1,6 @@
 # BUG: `/api/cell/update` reports `rowsAffected` from `changes()` on the READ callback, after an await gap
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Server
@@ -165,7 +165,9 @@ the write connection are separable concerns; only the first was addressed.
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+- `cell_update_handler.dart`: `rowsAffected` is now a `COUNT(*)` over the same PK WHERE run before the write; no `changes()` probe. Key omitted when the count probe fails.
+- `mutation_tracker.dart`: inserts record `MAX(rowid)` before the write and capture `rowid > max ... LIMIT 1` after; `last_insert_rowid()` removed.
+- Test added in `test/mutation_tracker_test.dart`.
 
 ---
 

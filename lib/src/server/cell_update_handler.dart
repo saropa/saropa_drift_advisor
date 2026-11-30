@@ -194,6 +194,26 @@ final class CellUpdateHandler {
         'SET ${ServerUtils.quoteIdent(column)} = $setLit '
         'WHERE ${ServerUtils.quoteIdent(pkColumn)} = $pkLit';
 
+    // Count the rows the UPDATE will touch BEFORE writing. changes() is
+    // per-connection state: on a split read/write host it reports the wrong
+    // connection, and after an await gap another request can overwrite it.
+    // A count over the same WHERE is connection- and race-independent. A
+    // null result means the count is unknown (probe failed).
+    // Uses queryRaw so the probe stays out of the DVR/perf buffers (audit H5).
+    int? rowsAffected;
+    try {
+      final cr = ServerUtils.normalizeRows(
+        await _ctx.queryRaw(
+          'SELECT COUNT(*) AS c FROM ${ServerUtils.quoteIdent(table)} '
+          'WHERE ${ServerUtils.quoteIdent(pkColumn)} = $pkLit',
+        ),
+      );
+      rowsAffected = ServerUtils.extractCountFromRows(cr);
+    } on Object catch (error, stack) {
+      // Best-effort: a count-probe failure must not fail the update.
+      _ctx.logError(error, stack);
+    }
+
     try {
       await writeQuery(sql);
     } on Object catch (error, stack) {
@@ -209,28 +229,15 @@ final class CellUpdateHandler {
       return;
     }
 
-    // Surface the concrete outcome (rows changed) instead of a bare ok:true: a
-    // stale pkValue can match zero rows, and the user must see that the edit
-    // affected nothing. `changes()` reflects the last statement on the write
-    // connection (best-effort; a count-probe failure must not fail the update).
-    // Uses queryRaw so the probe stays out of the DVR/perf buffers (audit H5).
-    var rowsAffected = 0;
-    try {
-      final cr = ServerUtils.normalizeRows(
-        await _ctx.queryRaw('SELECT changes() AS c'),
-      );
-      rowsAffected = ServerUtils.extractCountFromRows(cr);
-    } on Object catch (error, stack) {
-      _ctx.logError(error, stack);
-    }
-
     await _ctx.checkDataChange();
 
     _ctx.setJsonHeaders(res);
     res.write(
       jsonEncode(<String, dynamic>{
         ServerConstants.jsonKeyOk: true,
-        ServerConstants.jsonKeyRowsAffected: rowsAffected,
+        // Omitted when unknown so the UI never shows a false "0 rows".
+        if (rowsAffected != null)
+          ServerConstants.jsonKeyRowsAffected: rowsAffected,
       }),
     );
     await res.close();

@@ -40,4 +40,33 @@ void main() {
       },
     );
   });
+
+  group('MutationTracker insert capture', () {
+    test(
+      'finds new row via pre-insert max rowid, not last_insert_rowid()',
+      () async {
+        final tracker = MutationTracker();
+        final seen = <String>[];
+        await tracker.captureFromWriteQuery(
+          originalWrite: (_) async {},
+          // Read callback stands in for a separate read connection, where
+          // last_insert_rowid() would be meaningless.
+          readQuery: (sql) async {
+            seen.add(sql);
+            if (sql.contains('MAX(rowid)')) {
+              return <Map<String, dynamic>>[
+                <String, dynamic>{'m': 7},
+              ];
+            }
+            return <Map<String, dynamic>>[
+              <String, dynamic>{'id': 8},
+            ];
+          },
+          sql: 'INSERT INTO t (id) VALUES (8)',
+        );
+        expect(seen.any((q) => q.contains('last_insert_rowid')), isFalse);
+        expect(seen.any((q) => q.contains('rowid > 7')), isTrue);
+      },
+    );
+  });
 }

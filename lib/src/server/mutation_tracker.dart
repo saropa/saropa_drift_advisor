@@ -134,10 +134,14 @@ class MutationTracker {
 
     List<Map<String, dynamic>>? beforeRows;
     List<Map<String, dynamic>>? afterRows;
+    int? maxRowidBefore;
 
     try {
       if (type == MutationType.insert) {
-        // Insert: capture the inserted row by rowid after the write runs.
+        // Insert: remember the highest rowid BEFORE the write so the new row
+        // can be found afterwards without last_insert_rowid(), which is
+        // per-connection state and meaningless on a separate read connection.
+        maxRowidBefore = await _maxRowid(readQuery: readQuery, table: table);
       } else {
         // Update/Delete: capture before/after when a simple WHERE can be
         // extracted. We best-effort this; when parsing fails, before/after
@@ -159,6 +163,7 @@ class MutationTracker {
         afterRows = await _captureAfterInsert(
           readQuery: readQuery,
           table: table,
+          maxRowidBefore: maxRowidBefore,
         );
       } else {
         if (whereClause != null) {
@@ -265,14 +270,44 @@ class MutationTracker {
     }
   }
 
-  static Future<List<Map<String, dynamic>>?> _captureAfterInsert({
+  /// Highest rowid currently in [table] (0 when empty), or null when the
+  /// lookup fails (e.g. WITHOUT ROWID table). Read-connection safe: it does
+  /// not depend on per-connection state like last_insert_rowid().
+  static Future<int?> _maxRowid({
     required DriftDebugQuery readQuery,
     required String table,
   }) async {
     try {
+      final rows = await readQuery(
+        'SELECT COALESCE(MAX(rowid), 0) AS m FROM ${ServerUtils.quoteIdent(table)}',
+      );
+      if (rows.isEmpty) return null;
+      final v = rows.first.values.first;
+      return v is int ? v : (v is num ? v.toInt() : null);
+    } on Object catch (error, stack) {
+      developer.log(
+        'Failed to read max rowid for table "$table".',
+        name: 'saropa_drift_advisor.mutation_tracker',
+        error: error,
+        stackTrace: stack,
+      );
+      return null;
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>?> _captureAfterInsert({
+    required DriftDebugQuery readQuery,
+    required String table,
+    required int? maxRowidBefore,
+  }) async {
+    // Without a pre-insert baseline the new row cannot be identified
+    // reliably; skip capture rather than return an unrelated row.
+    if (maxRowidBefore == null) return null;
+    try {
       // Capture a single row (best-effort). For multi-row inserts, this will
-      // only reflect the last inserted row. `rowid = last_insert_rowid()`
-      // already bounds this to at most one row, but a BLOB column on that
+      // only reflect the last inserted row. `LIMIT 1` bounds this to one
+      // row (last_insert_rowid() is avoided: it is per-connection state and
+      // wrong when reads and writes use different connections), but a BLOB column on that
       // row can still be arbitrarily large, so project it BLOB-safe the same
       // as the WHERE-based capture above rather than assuming "one row" also
       // means "small".
@@ -282,7 +317,7 @@ class MutationTracker {
       );
       final sql =
           'SELECT $selectList FROM ${ServerUtils.quoteIdent(table)} '
-          'WHERE rowid = last_insert_rowid()';
+          'WHERE rowid > $maxRowidBefore ORDER BY rowid DESC LIMIT 1';
       return await readQuery(sql);
     } on Object catch (error, stack) {
       // Capture is optional; log and continue when post-insert lookup fails.
