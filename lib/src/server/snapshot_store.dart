@@ -12,6 +12,7 @@
 // so disk problems never break a snapshot capture, delete, or rename.
 
 import 'dart:convert';
+// ignore: avoid_platform_specific_imports — server-only snapshot persistence
 import 'dart:io';
 
 import 'server_constants.dart';

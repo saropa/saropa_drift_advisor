@@ -41,6 +41,7 @@ final class TableActivityEvent {
   Map<String, dynamic> toJson() => <String, dynamic>{
     ServerConstants.jsonKeyTable: table,
     ServerConstants.jsonKeyKind: kind.name,
+    // ignore: prefer_utc_for_storage — at is always UTC (line 194)
     ServerConstants.jsonKeyAt: at.toIso8601String(),
     ServerConstants.jsonKeyGen: gen,
   };

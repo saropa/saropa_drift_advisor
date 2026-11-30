@@ -2,6 +2,7 @@
 // Handles collaborative debug session endpoints.
 
 import 'dart:convert';
+// ignore: avoid_platform_specific_imports — server-only HTTP handler
 import 'dart:io';
 
 // Relative import: same-package files must use relative paths, otherwise

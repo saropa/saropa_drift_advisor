@@ -32,6 +32,7 @@ class Snapshot {
   /// `createdAt` is an ISO-8601 string; `tables` is already JSON-native.
   Map<String, dynamic> toJson() => <String, dynamic>{
     ServerConstants.jsonKeyId: id,
+    // ignore: prefer_utc_for_storage — createdAt is always UTC (snapshot_handler.dart:53)
     ServerConstants.jsonKeyCreatedAt: createdAt.toIso8601String(),
     if (label != null) ServerConstants.jsonKeyLabel: label,
     ServerConstants.jsonKeyTables: tables,
@@ -295,6 +296,7 @@ class QueryTiming {
     'durationMs': durationMs,
     'rowCount': rowCount,
     'error': ?error,
+    // ignore: prefer_utc_for_storage — at is always UTC (server_context.dart:810, host_statement_capture.dart:222)
     'at': at.toIso8601String(),
     'source': source,
     'callerFile': ?callerFile,
