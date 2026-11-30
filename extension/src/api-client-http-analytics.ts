@@ -60,8 +60,13 @@ export async function httpIssuesEnvelope(
 export async function httpPerformance(
   baseUrl: string,
   headers: ApiHeaders,
+  slowThresholdMs?: number,
 ): Promise<PerformanceData> {
-  const resp = await fetchWithRetry(`${baseUrl}/api/analytics/performance`, {
+  // The server treats slowThresholdMs as a request parameter (default 100 ms).
+  // Omitting it made the user's driftViewer.performance.slowThresholdMs setting
+  // inert here, so panels disagreed about which queries are "slow".
+  const q = slowThresholdMs ? `?slowThresholdMs=${slowThresholdMs}` : '';
+  const resp = await fetchWithRetry(`${baseUrl}/api/analytics/performance${q}`, {
     headers,
   });
   if (!resp.ok) throw new Error(`Performance query failed: ${resp.status}`);

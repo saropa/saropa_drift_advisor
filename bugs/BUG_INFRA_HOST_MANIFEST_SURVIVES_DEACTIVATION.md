@@ -1,6 +1,6 @@
 # BUG: Host discovery manifest is not removed on deactivation, leaving agents pointed at a dead port
 
-**Status: Open**
+**Status: Fix Ready**
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -290,7 +290,7 @@ carries `startedAt` to support an age check.
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+New `extension/src/deactivation-tasks.ts` registry; `bootstrapExtension` registers the awaited `removeHostManifest` task; `deactivate()` now returns `runDeactivationTasks()`. Sync dispose kept as best-effort fallback. Tests: `extension/src/test/deactivation-tasks.test.ts`.
 
 ---
 

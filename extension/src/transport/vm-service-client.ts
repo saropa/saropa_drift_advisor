@@ -255,8 +255,8 @@ export class VmServiceClient {
     return apiGetGeneration(this._callExtension);
   }
 
-  async getPerformance(): Promise<PerformanceData> {
-    return apiGetPerformance(this._callExtension);
+  async getPerformance(slowThresholdMs?: number): Promise<PerformanceData> {
+    return apiGetPerformance(this._callExtension, slowThresholdMs);
   }
 
   async clearPerformance(): Promise<void> {

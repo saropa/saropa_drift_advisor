@@ -12,6 +12,7 @@ import * as vscode from 'vscode';
 import type { DriftApiClient } from '../api-client';
 import type { IRecordedQueryV1, PerformanceData, QueryEntry } from '../api-types';
 import type { IJoinPattern, IPatternIndexSuggestion, IQueryPattern } from './query-intelligence-types';
+import { getSlowQueryThresholdMs } from '../slow-query-threshold';
 import { normalizeQuery, parseQuery } from './query-intelligence-parser';
 
 /** Cache TTL in milliseconds (15 seconds). */
@@ -87,7 +88,7 @@ export class QueryIntelligence implements vscode.Disposable {
   }
 
   /** Get slow query patterns (avg > threshold). */
-  async getSlowPatterns(thresholdMs = 100): Promise<IQueryPattern[]> {
+  async getSlowPatterns(thresholdMs = getSlowQueryThresholdMs()): Promise<IQueryPattern[]> {
     const perf = await this._getPerformance();
     const patterns: IQueryPattern[] = [];
 

@@ -144,8 +144,12 @@ export async function apiGetGeneration(
 
 export async function apiGetPerformance(
   request: ExtensionRequest,
+  slowThresholdMs?: number,
 ): Promise<PerformanceData> {
-  const raw = await request(`${EXT_PREFIX}getPerformance`, {});
+  // VM service params are string-valued; the Dart bridge parses it back to int.
+  const params: Record<string, string> =
+    slowThresholdMs ? { slowThresholdMs: String(slowThresholdMs) } : {};
+  const raw = await request(`${EXT_PREFIX}getPerformance`, params);
   return parseJson<PerformanceData>(raw);
 }
 

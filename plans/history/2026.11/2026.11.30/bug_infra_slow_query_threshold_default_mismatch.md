@@ -1,6 +1,6 @@
 # BUG: `driftViewer.performance.slowThresholdMs` (500) never reaches the server, which uses 100 — three surfaces disagree on what "slow" means
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Extension / Server
@@ -231,7 +231,11 @@ The threshold is a request-time parameter on the server but a client-side consta
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+- New `extension/src/slow-query-threshold.ts`: canonical default 100 ms (matches server and web viewer) plus `getSlowQueryThresholdMs()`.
+- `httpPerformance` and `VmServiceClient.getPerformance` take an optional threshold; `DriftApiClient.performance()` reads the setting once and passes it on both transports.
+- Dart `vm_service_bridge.dart` / `router.dart` accept `slowThresholdMs` on the VM `getPerformance` call.
+- Setting default in `package.json` changed 500 -> 100; log-capture bridge, DVR panel, and `getSlowPatterns` use the shared getter.
+- Tests: `extension/src/test/slow-query-threshold.test.ts`.
 
 ---
 
@@ -273,3 +277,14 @@ The threshold is a request-time parameter on the server but a client-side consta
 2. Add the same parameter to `VmServiceClient.getPerformance()` so transport choice does not change results.
 3. Reconcile the defaults to one number. `ServerConstants` is the established home for shared thresholds; publish it in the `/api/health` payload or hardcode the same value in `extension/package.json`, `assets/web/settings.ts:142` and `query-intelligence.ts:90`, with a comment naming the canonical source.
 4. ~~Document the parameter in `doc/API.md` — it is currently undocumented~~ **Done** — `doc/API.md` now documents `?slowThresholdMs=` and the response echo field; see `bugs/BUG_INFRA_API_MD_UNDOCUMENTED_ENDPOINTS_AND_PARAMS.md`. Items 1-3 (client plumbing, VM Service parity, single canonical default) remain open.
+
+---
+
+## Finish Report (2026-11-30)
+
+The extension never sent `slowThresholdMs` to the server, and the setting default (500) differed from the server and web viewer default (100). The threshold is now read once in `DriftApiClient.performance()` and sent on both transports (HTTP query string, VM service param). The canonical default is 100 ms, defined in `extension/src/slow-query-threshold.ts`.
+
+- Dart analyze on `router.dart` and `vm_service_bridge.dart`: no issues.
+- Extension suite: 3385 passing, including the new `slow-query-threshold.test.ts`.
+- Behavior change: the setting default is now 100 ms, so log-capture and DVR regression detection classify more queries as slow unless the user has set a value.
+- Not covered: the Dart VM-bridge parameter parsing has no unit test.

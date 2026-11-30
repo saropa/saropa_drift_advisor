@@ -26,6 +26,7 @@ import type {
 } from './api-client-http-indexes';
 import * as http from './api-client-http';
 import { DriftApiClientBase } from './api-client-base';
+import { getSlowQueryThresholdMs } from './slow-query-threshold';
 
 /** Returned by [DriftApiClient.onVmTransportChanged] so callers can unsubscribe. */
 export interface IVmTransportSubscription {
@@ -211,8 +212,11 @@ export class DriftApiClient extends DriftApiClientBase {
   }
 
   async performance(): Promise<PerformanceData> {
-    if (this._vmClient?.connected) return this._vmClient.getPerformance();
-    return http.httpPerformance(this._baseUrl, this._headers());
+    // Read the setting once and send it on both transports so the choice of
+    // transport never changes which queries the server labels "slow".
+    const slowMs = getSlowQueryThresholdMs();
+    if (this._vmClient?.connected) return this._vmClient.getPerformance(slowMs);
+    return http.httpPerformance(this._baseUrl, this._headers(), slowMs);
   }
 
   async explainSql(

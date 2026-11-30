@@ -7,6 +7,7 @@
 
 import * as vscode from 'vscode';
 import { DriftApiClient, QueryEntry } from '../api-client';
+import { getSlowQueryThresholdMs } from '../slow-query-threshold';
 import type {
   LogCaptureBridgeInitOptions,
   LogCaptureContribution,
@@ -64,7 +65,7 @@ export class LogCaptureBridge {
       : ((await ext.activate()) as LogCaptureApi);
 
     const cfg = vscode.workspace.getConfiguration('driftViewer');
-    const slowMs = cfg.get<number>('performance.slowThresholdMs', 500) ?? 500;
+    const slowMs = getSlowQueryThresholdMs();
 
     const reg = this._api.registerIntegrationProvider({
       id: 'saropa-drift-advisor',

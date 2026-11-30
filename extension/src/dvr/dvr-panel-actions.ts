@@ -7,6 +7,7 @@
 
 import * as vscode from 'vscode';
 import type { DriftApiClient } from '../api-client';
+import { getSlowQueryThresholdMs } from '../slow-query-threshold';
 import type { IRecordedQueryV1 } from '../api-types';
 import type { QueryIntelligence } from '../engines/query-intelligence';
 import { SqlNotebookPanel } from '../sql-notebook/sql-notebook-panel';
@@ -73,8 +74,7 @@ export function applyDvrPerfTracking(
   ) {
     const threshold = perfCfg.get<number>('threshold', 2) ?? 2;
     const slowMs =
-      vscode.workspace.getConfiguration('driftViewer.performance').get<number>('slowThresholdMs', 500) ??
-      500;
+      getSlowQueryThresholdMs();
     const data = buildPerformanceDataFromDvrQueries(queries, slowMs);
     const hits = detectRegressions(data, store, threshold);
     if (hits.length > 0) {

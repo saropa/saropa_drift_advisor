@@ -1512,7 +1512,7 @@
         },
         "driftViewer.performance.slowThresholdMs": {
           "type": "number",
-          "default": 500,
+          "default": 100,
           "description": "%config.performance.slowThresholdMs.description%"
         },
         "driftViewer.performance.refreshIntervalMs": {
