@@ -44,7 +44,8 @@ extension/node_modules/
 extension/out/
 # Generated copy of l10n/bundle.l10n*.json made at package time (single source: l10n/)
 extension/l10n/
-extension/*.vsix
+# step_package() now writes the .vsix to the repo root; cover both locations.
+*.vsix
 extension/CHANGELOG.md
 extension/ABOUT_SAROPA.md
 

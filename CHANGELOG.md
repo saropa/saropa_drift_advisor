@@ -52,6 +52,23 @@ Full release history: <https://saropa.com/developers/saropa-drift-advisor/change
 
 ---
 
+## [4.6.1]
+
+Build gate fixes and publish script improvements. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-6-1)
+
+### Fixed
+
+- **Null-safe JSON access in SQL handler.** Two hard casts on row-map values (`r['uniq']`, `entry['columns']`) replaced with pattern-match and type-test to avoid crashes on missing or wrongly-typed keys.
+
+### Internal
+
+- **Build gate: NLS locale bundles missing.** Scaffolded 10 locale bundle files (de, es, fr, it, ja, ko, pt-br, ru, zh-cn, zh-tw) with English values so `verify-nls` passes. Translation values can replace them later.
+- **Build gate: `panel.ts` over 300-line limit.** Extracted HTML generation (CSP, loading/error/fallback pages, script injection) into `panel-html.ts`, dropping `panel.ts` from 339 to 258 lines.
+- **Build gate: `@types/vscode` newer than `engines.vscode`.** Pinned `@types/vscode` to `^1.134.0` to match the VS Code engine floor so `vsce package` no longer rejects the mismatch.
+- **Publish script outputs `.vsix` to repo root.** `step_package()` now deletes stale `.vsix` files from both `extension/` and the repo root before packaging, then moves the verified artifact to the repo root. The Open VSX republish path searches both locations.
+
+---
+
 ## [4.6.0]
 
 Saropa Drift now connects to Saropa Capture again, and recognizes Saropa Translate as a suite member. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-6-0)
