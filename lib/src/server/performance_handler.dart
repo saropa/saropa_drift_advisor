@@ -193,7 +193,8 @@ final class PerformanceHandler {
   Future<void> handleHistory(HttpResponse response) async {
     final res = response;
     try {
-      final entries = _ctx.queryTimings.reversed
+      // ListQueue has no `reversed`; copy to a List first (also a stable snapshot).
+      final entries = _ctx.queryTimings.toList().reversed
           .map((t) => t.toJson())
           .toList();
       _ctx.setJsonHeaders(res);

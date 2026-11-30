@@ -5,6 +5,7 @@
 // Static utility methods live in server_utils.dart.
 // Callback typedefs live in server_typedefs.dart.
 
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
@@ -63,6 +64,7 @@ final class ServerContext {
     this.snapshotStorePath,
     this.loopbackOnly = true,
     this.monitoringEnabled = true,
+    this.captureCallerFrames = false,
     this.sqlStatementTimeout = ServerConstants.sqlStatementTimeout,
     TableActivityTracker? tableActivity,
   }) : tableActivity = tableActivity ?? TableActivityTracker(),
@@ -559,7 +561,20 @@ final class ServerContext {
 
   /// Ring buffer of recent query timings for the
   /// performance monitor.
-  final List<QueryTiming> queryTimings = [];
+  ///
+  /// A [ListQueue] (not a List) so eviction via `removeFirst()` is O(1);
+  /// `List.removeAt(0)` shifted all [ServerConstants.maxQueryTimings] entries
+  /// on every insert past the cap, on the per-query hot path.
+  final ListQueue<QueryTiming> queryTimings = ListQueue<QueryTiming>();
+
+  /// Opt-in caller attribution. False by default: capturing and parsing a
+  /// stack trace per query is a CPU cost that profiles as the host app's, and
+  /// the result is almost always null for server-originated queries.
+  final bool captureCallerFrames;
+
+  /// Max stack frames inspected when [captureCallerFrames] is on, bounding
+  /// the regex work instead of sweeping the whole trace string.
+  static const int _maxCallerFramesScanned = 10;
 
   // -------------------------------------------------
   // Instance methods (depend on state fields)
@@ -650,7 +665,11 @@ final class ServerContext {
 
     // Capture the stack before awaiting so we get the
     // actual call site, not the async continuation.
-    final caller = _parseCallerFrame(StackTrace.current);
+    // Gated by [captureCallerFrames] (default off): the capture + parse cost
+    // was paid on every query for a value that is normally null.
+    final caller = captureCallerFrames
+        ? _parseCallerFrame(StackTrace.current)
+        : null;
 
     final stopwatch = Stopwatch()..start();
 
@@ -726,9 +745,19 @@ final class ServerContext {
   static (String, int)? _parseCallerFrame(StackTrace stack) {
     // Dart VM format: "#N  FunctionName (package:foo/bar.dart:42:10)"
     // or:             "#N  FunctionName (file:///path/bar.dart:42:10)"
-    final framePattern = RegExp(r'#\d+\s+\S+\s+\((.+?):(\d+):\d+\)');
+    // Function-name part is `.+?` (not `\S+`): VM names such as
+    // `main.<anonymous closure>` contain a space and never matched before,
+    // silently dropping those frames.
+    final framePattern = RegExp(r'#\d+\s+.+?\s+\((.+?):(\d+):\d+\)');
 
-    for (final match in framePattern.allMatches(stack.toString())) {
+    // Only the first few lines are scanned: the user frame (if any) is near
+    // the top, and stringifying + regexing the whole trace was the cost.
+    final lines = stack.toString().split('\n');
+    final head = lines
+        .take(_maxCallerFramesScanned)
+        .join('\n');
+
+    for (final match in framePattern.allMatches(head)) {
       // Defensive `?? ''` over `!`: the regex's capture groups are
       // guaranteed non-null on a successful match today, but a future
       // pattern edit could silently turn these sites into crash points.
@@ -785,7 +814,8 @@ final class ServerContext {
     );
 
     if (queryTimings.length > ServerConstants.maxQueryTimings) {
-      queryTimings.removeAt(0);
+      // O(1) eviction; see [queryTimings].
+      queryTimings.removeFirst();
     }
   }
 

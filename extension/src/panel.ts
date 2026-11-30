@@ -16,6 +16,8 @@ import * as vscode from 'vscode';
 import { EditingBridge } from './editing/editing-bridge';
 import { FilterBridge } from './filters/filter-bridge';
 import { FkNavigator } from './navigation/fk-navigator';
+import { isLoopbackHost } from './shared-utils';
+import { DEFAULT_FETCH_TIMEOUT_MS, fetchWithTimeout } from './transport/fetch-utils';
 
 export class DriftViewerPanel {
   public static currentPanel: DriftViewerPanel | undefined;
@@ -192,8 +194,35 @@ export class DriftViewerPanel {
       </body></html>`;
 
     try {
-      const resp = await fetch(fetchUrl);
+      // The server gates EVERY request behind auth when authToken is set
+      // (router.dart runs the auth check before routing), so the shell fetch
+      // must carry the same Bearer header the API client sends. Gated on
+      // loopback like DriftApiClientBase._headers (audit H4): driftViewer.host
+      // is free-form workspace config and must never receive credentials for
+      // a non-local address.
+      const headers: Record<string, string> = { 'X-Drift-Client': 'vscode' };
+      const token = vscode.workspace
+        .getConfiguration('driftViewer').get<string>('authToken', '');
+      if (token && isLoopbackHost(host)) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      // fetchWithTimeout, not bare fetch: an accepting-but-silent host (a stale
+      // adb forward to a sleeping device) would otherwise leave the panel on
+      // the loading splash forever, with no Retry button to escape it.
+      const resp = await fetchWithTimeout(fetchUrl, {
+        headers,
+        timeoutMs: DEFAULT_FETCH_TIMEOUT_MS,
+      });
       if (this._disposed || seq !== this._loadSeq) return;
+
+      // A non-2xx body (e.g. the 401 JSON) is not the app shell. Injecting it
+      // as HTML produced a blank panel with no explanation while the sidebar
+      // (which authenticates) still showed "connected".
+      if (!resp.ok) {
+        this._showLoadError(baseUrl, resp.status);
+        return;
+      }
 
       let html = await resp.text();
 
@@ -246,17 +275,34 @@ export class DriftViewerPanel {
       this._panel.webview.html = html;
     } catch {
       if (this._disposed || seq !== this._loadSeq) return;
-      this._panel.webview.html = `
+      // Network error or timeout: no HTTP status available.
+      this._showLoadError(baseUrl);
+    }
+  }
+
+  /**
+   * Renders the "Cannot connect" page with a Retry button. Shared by the
+   * network-failure path (no status) and the non-2xx path so both give the
+   * user an escape hatch; 401/403 get a hint naming the auth setting because
+   * the sidebar looks connected in that case and the cause is otherwise opaque.
+   */
+  private _showLoadError(baseUrl: string, status?: number): void {
+    const authHint = status === 401 || status === 403
+      ? `<p>The server rejected the request (HTTP ${status}). The auth token is missing or wrong — check the <code>driftViewer.authToken</code> setting.</p>`
+      : status !== undefined
+        ? `<p>The server answered with HTTP ${status}.</p>`
+        : '';
+    this._panel.webview.html = `
         <html><body style="padding:2rem;font-family:system-ui;">
           <h2>Cannot connect to Drift debug server</h2>
           <p>Expected server at <code>${baseUrl}</code></p>
+          ${authHint}
           <p>Make sure your Flutter app is running with <code>DriftDebugServer.start()</code>.</p>
           <button onclick="(function(){
             const vscode = acquireVsCodeApi();
             vscode.postMessage({ command: 'retry' });
           })()">Retry</button>
         </body></html>`;
-    }
   }
 
   dispose(): void {

@@ -139,6 +139,22 @@ void main() {
           expect(ctx.queryTimings.last.sql, 'B99');
         },
       );
+
+      // Regression guard: a revert to List.removeAt(0) shifts 500 elements per
+      // insert; 10 000 inserts must stay well inside a generous wall-clock
+      // budget (ListQueue removeFirst is O(1)).
+      test('recording 10000 timings stays under wall-clock budget', () {
+        final ctx = ServerContext(
+          query: (_) async => <Map<String, dynamic>>[],
+        );
+        final sw = Stopwatch()..start();
+        for (int i = 0; i < 10000; i++) {
+          ctx.recordTiming(sql: 'S$i', durationMs: 1, rowCount: 0);
+        }
+        sw.stop();
+        expect(ctx.queryTimings.length, ServerConstants.maxQueryTimings);
+        expect(sw.elapsedMilliseconds, lessThan(2000));
+      });
     });
 
     // Full snapshot loads all tables into memory; verify completion at scale.

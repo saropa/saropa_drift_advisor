@@ -621,9 +621,9 @@ void main() {
         ctx.recordTiming(sql: 'SELECT 1', durationMs: 5, rowCount: 1);
 
         expect(ctx.queryTimings, hasLength(1));
-        expect(ctx.queryTimings[0].sql, 'SELECT 1');
-        expect(ctx.queryTimings[0].durationMs, 5);
-        expect(ctx.queryTimings[0].rowCount, 1);
+        expect(ctx.queryTimings.first.sql, 'SELECT 1');
+        expect(ctx.queryTimings.first.durationMs, 5);
+        expect(ctx.queryTimings.first.rowCount, 1);
       });
 
       test('recordTiming evicts oldest when buffer is full', () {
@@ -636,7 +636,7 @@ void main() {
 
         expect(ctx.queryTimings, hasLength(500));
         // The first 10 should have been evicted.
-        expect(ctx.queryTimings[0].sql, 'Q10');
+        expect(ctx.queryTimings.first.sql, 'Q10');
       });
 
       test('markExtensionSeen and isExtensionConnected', () {
@@ -661,7 +661,22 @@ void main() {
 
         expect(result, hasLength(1));
         expect(ctx.queryTimings, hasLength(1));
-        expect(ctx.queryTimings[0].error, isNull);
+        expect(ctx.queryTimings.first.error, isNull);
+      });
+
+      // Caller attribution is opt-in: off by default (no stack capture),
+      // and when enabled the test file itself is the first user frame.
+      test('timedQuery captures caller frame only when opted in', () async {
+        final off = ServerContext(query: (_) async => <Map<String, dynamic>>[]);
+        await off.timedQuery('SELECT 1');
+        expect(off.queryTimings.first.callerFile, isNull);
+
+        final on = ServerContext(
+          query: (_) async => <Map<String, dynamic>>[],
+          captureCallerFrames: true,
+        );
+        await on.timedQuery('SELECT 1');
+        expect(on.queryTimings.first.callerFile, isNotNull);
       });
 
       test('timedQuery records timing on error and rethrows', () async {

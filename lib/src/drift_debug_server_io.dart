@@ -130,6 +130,10 @@ class _DriftDebugServerImpl {
   ///   no sweeps, data endpoints answer 403; /api/health and /api/monitoring
   ///   stay live. Flip at runtime via [setMonitoringEnabled] or
   ///   POST /api/monitoring.
+  /// * [captureCallerFrames] — Opt-in caller attribution (default false).
+  ///   When true, each instrumented query captures a bounded stack trace to
+  ///   record `callerFile`/`callerLine`; off by default to avoid a per-query
+  ///   CPU cost.
   ///
   /// Throws [ArgumentError] for invalid port or partial Basic auth.
   ///
@@ -183,6 +187,7 @@ class _DriftDebugServerImpl {
     String? snapshotStorePath,
     String? discoveryDirectory,
     bool monitoringEnabled = true,
+    bool captureCallerFrames = false,
   }) async {
     if (!enabled) {
       return;
@@ -222,6 +227,7 @@ class _DriftDebugServerImpl {
         snapshotStorePath: snapshotStorePath,
         discoveryDirectory: discoveryDirectory,
         monitoringEnabled: monitoringEnabled,
+        captureCallerFrames: captureCallerFrames,
       );
     } finally {
       _starting = false;
@@ -256,6 +262,7 @@ class _DriftDebugServerImpl {
     String? snapshotStorePath,
     String? discoveryDirectory,
     bool monitoringEnabled = true,
+    bool captureCallerFrames = false,
   }) async {
     // Record the discovery-manifest directory override (null = home default)
     // so both the write below and the remove in [stop] target the same file.
@@ -427,6 +434,7 @@ class _DriftDebugServerImpl {
       snapshotStorePath: snapshotStorePath,
       loopbackOnly: loopbackOnly,
       monitoringEnabled: monitoringEnabled,
+      captureCallerFrames: captureCallerFrames,
     );
 
     // Capture the context error sink so [stop]'s manifest cleanup (which has no
@@ -990,6 +998,12 @@ mixin DriftDebugServer {
     /// all), the server binds and stays discoverable. Flip at runtime via
     /// [setMonitoringEnabled] or POST /api/monitoring.
     bool monitoringEnabled = true,
+
+    /// Opt-in per-query caller attribution (default false). When true each
+    /// instrumented query captures a bounded stack trace so `callerFile` /
+    /// `callerLine` can be recorded; off by default because the capture is a
+    /// per-query CPU cost attributed to the host app.
+    bool captureCallerFrames = false,
   }) => _instance.start(
     query: query,
     queryWithBindings: queryWithBindings,
@@ -1017,6 +1031,7 @@ mixin DriftDebugServer {
     snapshotStorePath: snapshotStorePath,
     discoveryDirectory: discoveryDirectory,
     monitoringEnabled: monitoringEnabled,
+    captureCallerFrames: captureCallerFrames,
   );
 
   /// The port the server is bound to, or null if not running.

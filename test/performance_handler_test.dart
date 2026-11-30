@@ -3,6 +3,8 @@
 // Tests getPerformanceData() and clearPerformance() by pre-populating
 // the ServerContext.queryTimings buffer with known QueryTiming entries.
 
+import 'dart:collection';
+
 import 'package:saropa_drift_advisor/src/server/performance_handler.dart';
 import 'package:saropa_drift_advisor/src/server/server_types.dart';
 import 'package:test/test.dart';
@@ -490,7 +492,7 @@ QueryTiming _timingAt(String sql, int durationMs, DateTime at) =>
 
 /// Adds [count] identical timings to the list.
 void _addTimings(
-  List<QueryTiming> timings, {
+  Queue<QueryTiming> timings, {
   required int count,
   required int durationMs,
 }) {

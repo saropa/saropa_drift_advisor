@@ -60,6 +60,7 @@ mixin DriftDebugServer {
     String? snapshotStorePath,
     String? discoveryDirectory,
     bool monitoringEnabled = true,
+    bool captureCallerFrames = false,
   }) {
     throw UnsupportedError(_kUnsupportedMessage);
   }

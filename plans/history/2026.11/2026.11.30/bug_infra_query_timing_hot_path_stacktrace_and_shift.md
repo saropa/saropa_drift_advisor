@@ -1,6 +1,6 @@
 # BUG: Every instrumented query captures and regex-parses a full `StackTrace`, then evicts via `List.removeAt(0)`
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Server
@@ -186,3 +186,19 @@ user code queries flow through `recordTiming`…") without a cost gate.
 - What is blocked: nothing; the cost is silent overhead attributed to the app under profiling.
 - Data risk: none.
 - Frequency: every single instrumented query.
+
+---
+
+## Finish Report (2026-11-30)
+
+Defect: `ServerContext.timedQuery` captured and regex-parsed a `StackTrace` on every query and evicted `queryTimings` via `List.removeAt(0)`.
+
+Changes:
+- `queryTimings` is now a `ListQueue<QueryTiming>` with O(1) `removeFirst()` eviction; `PerformanceHandler.handleHistory` copies to a List before reversing.
+- Caller-frame capture is gated by `ServerContext.captureCallerFrames` (default false), plumbed through `DriftDebugServer.start` (io, stub, static wrapper). Parsing is bounded to the first 10 trace lines.
+- Frame regex fixed to accept function names containing spaces (`main.<anonymous closure>`), which previously never matched.
+- Tests: index access replaced with `.first`; 10 000-insert wall-clock guard added to `stress_performance_test.dart`; opt-in capture test added to `server_context_test.dart`.
+
+Not changed: `ServerContext.snapshots` eviction (20 entries, not hot; uses index assignment). `startDriftViewer` extension wrapper does not yet expose `captureCallerFrames`.
+
+Verification: `dart test` on performance_handler, server_context, stress_performance, monitoring_kill_switch, handler_integration passed; `dart analyze lib test` clean.

@@ -1,6 +1,6 @@
 # BUG: Drift Viewer panel loads the server shell without the auth header and without checking the HTTP status, rendering the 401 body as the UI
 
-**Status: Open**
+**Status: Fixed**
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -277,7 +277,7 @@ line to the connection channel on failure so the Output panel tells the story.
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+`extension/src/panel.ts` `_loadContent` now fetches the shell via `fetchWithTimeout` with `X-Drift-Client` and, when `driftViewer.authToken` is set and the host is loopback, an `Authorization: Bearer` header. A non-2xx response renders the shared "Cannot connect" page (new `_showLoadError`) with a Retry button; 401/403 name `driftViewer.authToken`. Network errors and timeouts use the same page.
 
 ---
 
@@ -298,3 +298,11 @@ line to the connection channel on failure so the Output panel tells the story.
 - Data risk: none. Note the fix must NOT send the token to a non-loopback host;
   doing so would reintroduce audit finding H4.
 - Frequency: every panel open while a token is configured.
+
+---
+
+## Finish Report (2026-11-30)
+
+Defect: the panel shell fetch sent no auth header, ignored HTTP status, and had no timeout, so a 401 body was injected as the webview HTML and a silent host hung the loading splash.
+
+Change: header + loopback gate, `fetchWithTimeout` (8 s default), `resp.ok` check, shared `_showLoadError`. Tests: `extension/src/test/panel-load-auth.test.ts` (loopback sends token, non-loopback does not, 401 hint, 500 status). Full mocha run: 3407 passing. Not verified against a live authenticated server.
