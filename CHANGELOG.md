@@ -104,6 +104,9 @@ Saropa Drift now connects to Saropa Capture again, and recognizes Saropa Transla
 - **Web viewer gated in CI, pre-commit and publish.** `typecheck:web` and `test:web` now run in the GitHub Actions workflow, the husky pre-commit hook (Gate 9) and the publish pipeline.
 - **API doc endpoint parity check.** New `scripts/check_api_doc_endpoint_parity.py` fails when a routed `/api/...` path is missing from `doc/API.md`.
 - **Dependency bumps.** Extension: sql-formatter, `@types/node`, `@types/vscode`, lint-staged. Root: sql-formatter, axe-core, sass.
+- **Dart SDK minimum raised from 3.9.0 to 3.11.0.** Required by saropa_lints 17.
+- **VS Code analysis excludes match the analyzer.** `dart.analysisExcludedFolders` in `.vscode/settings.json` now also lists `.dart_tool`, `assets`, `build`, `doc`, `web` and `.claude/worktrees`.
+- **Duck-typing lint suppressions.** Added `// ignore: avoid_dynamic_calls_extended` to the 14 intentional dynamic-dispatch sites in the Drift extension entry point; every call is by design (the package avoids a compile-time `drift` dependency).
 
 ---
 

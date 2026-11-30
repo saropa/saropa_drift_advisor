@@ -25,9 +25,9 @@ screenshots:
   - description: Saropa Drift banner
     path: assets/banner_v3.png
 
-# SDK >=3.9.0 balances modern language features with broad audience reach.
+# SDK >=3.11.0 is the minimum required by saropa_lints 17.
 environment:
-  sdk: ">=3.9.0 <4.0.0"
+  sdk: ">=3.11.0 <4.0.0"
 
 dependencies:
   # !! KEEP THIS LIST MINIMAL !!

@@ -81,12 +81,20 @@
         "**/*.g.dart": true,
         "**/*.freezed.dart": true
     },
+    // Mirrors `analyzer: exclude:` in analysis_options.yaml (plus assets) so the
+    // IDE analysis server skips the same folders as the CLI; kept sorted.
     "dart.analysisExcludedFolders": [
+        ".claude/worktrees",
+        ".dart_tool",
+        "assets",
         "bugs",
+        "build",
+        "doc",
         "docs",
         "plans",
         "reports",
-        "scripts"
+        "scripts",
+        "web"
     ],
     "explorer.fileNesting.enabled": true,
     "explorer.fileNesting.patterns": {
