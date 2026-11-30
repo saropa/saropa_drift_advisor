@@ -2,7 +2,7 @@
   "name": "drift-viewer",
   "displayName": "Saropa Drift",
   "description": "%extension.description%",
-  "version": "4.6.1",
+  "version": "4.6.2",
   "publisher": "saropa",
   "license": "MIT",
   "repository": {

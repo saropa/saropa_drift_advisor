@@ -52,7 +52,7 @@ Full release history: <https://saropa.com/developers/saropa-drift-advisor/change
 
 ---
 
-## [4.6.2] - Unreleased
+## [4.6.2]
 
 Brings the 4.6 changes to pub.dev: 4.6.0 and 4.6.1 never reached it. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-6-2)
 
