@@ -1,6 +1,6 @@
 # BUG: `driftViewer.openIssues` ignores 6 of the 8 canonical suite categories, including the only one Saropa Lints sends
 
-**Status: Open**
+**Status: Fixed** — `routeIssuesCategory` in `extension/src/suite/suite-commands.ts` now routes `drift`/`schema`/`other` to `driftViewer.openDriftHealth` (merged live issues view); `security`/`crash`/`a11y` fall back to the dashboard with a logged passthrough. Regression test: `extension/src/test/suite-open-issues-routing.test.ts`.
 
 Created: 2026-09-02
 Component: Extension
@@ -239,3 +239,9 @@ Suggested shape (not yet implemented, listed so the fix agent does not have to r
 - What is blocked: the Lints → Advisor half of the suite deep-link protocol. It is the only reciprocal link Lints offers, so the whole Lints→Advisor navigation surface is dead.
 - Data risk: none.
 - Frequency: 100% of `{category:'drift'}` invocations, and 100% of `{category:'schema'}` round-trips.
+
+---
+
+## Finish Report (2026-11-30)
+
+`driftViewer.openIssues` routed only `performance` and `data`; `drift`, `schema` and `other` fell through to the dashboard. Routing is now the exported pure function `routeIssuesCategory` in `extension/src/suite/suite-commands.ts`: `drift`/`schema`/`other` open `driftViewer.openDriftHealth` (merged live issues view); `security`/`crash`/`a11y`/unknown open the dashboard with a console.warn passthrough log; no category opens the dashboard silently. Regression test `extension/src/test/suite-open-issues-routing.test.ts` pins all eight canonical categories. Full extension mocha suite: 3382 passing.

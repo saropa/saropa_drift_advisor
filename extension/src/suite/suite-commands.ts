@@ -111,19 +111,21 @@ export function registerSuiteCommands(
 
   // openIssues: open the runtime issues surface, routed to the closest
   // existing view for the requested shared-taxonomy category (plan 67 §2.1).
-  // Anything else opens the consolidated dashboard.
+  // Routing lives in routeIssuesCategory so a test can pin all eight
+  // canonical categories without registering the command.
   context.subscriptions.push(
     vscode.commands.registerCommand(
       'driftViewer.openIssues',
       (args?: { category?: string }) => {
-        switch (args?.category) {
-          case 'performance':
-            return vscode.commands.executeCommand('driftViewer.showIndexSuggestions');
-          case 'data':
-            return vscode.commands.executeCommand('driftViewer.showAnomalies');
-          default:
-            return vscode.commands.executeCommand('driftViewer.openDashboard');
+        const route = routeIssuesCategory(args?.category);
+        if (route.passthrough) {
+          // Bug fix: unmapped categories used to fall to the dashboard with no
+          // trace. Log them so a future taxonomy addition is visible.
+          console.warn(
+            `[Saropa Drift] openIssues: category "${args?.category ?? ''}" has no dedicated view; opening ${route.command}`,
+          );
         }
+        return vscode.commands.executeCommand(route.command);
       },
     ),
   );
@@ -149,6 +151,38 @@ export function registerSuiteCommands(
       },
     ),
   );
+}
+
+/**
+ * Maps a shared-taxonomy category (plan 67 §2.1: drift | security |
+ * performance | crash | schema | data | a11y | other) to the command that
+ * opens the best matching view.
+ *
+ * Bug fix: only `performance` and `data` were mapped, so `drift` (the only
+ * category Saropa Lints sends) and `schema` (which Advisor itself stamps on
+ * orphan-table issues) silently landed on the dashboard. `drift`, `schema`
+ * and `other` now open the Drift Health view, which lists the merged live
+ * `/api/issues` findings. `security`, `crash` and `a11y` have no dedicated
+ * Advisor view, so they fall back to the dashboard with `passthrough` set so
+ * the caller can log it. Unknown/missing categories also pass through.
+ */
+export function routeIssuesCategory(
+  category?: string,
+): { command: string; passthrough: boolean } {
+  switch (category) {
+    case 'performance':
+      return { command: 'driftViewer.showIndexSuggestions', passthrough: false };
+    case 'data':
+      return { command: 'driftViewer.showAnomalies', passthrough: false };
+    case 'drift':
+    case 'schema':
+    case 'other':
+      return { command: 'driftViewer.openDriftHealth', passthrough: false };
+    default:
+      // No category (palette invocation) is a deliberate dashboard open, not a
+      // passthrough worth logging.
+      return { command: 'driftViewer.openDashboard', passthrough: category !== undefined };
+  }
 }
 
 /**
