@@ -1,6 +1,6 @@
 # BUG: ServerDiscovery.resume() during an in-flight scan forks a second poll chain, permanently doubling the port-scan rate
 
-**Status: Open**
+**Status: Fixed**
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -259,3 +259,17 @@ latch (neither is touched by `pause`), so the flaky-link contracts documented in
 - Data risk: none — health probes are read-only.
 - Frequency: once per pause/resume that straddles an in-flight scan; the extra
   chains accumulate for the session.
+
+---
+
+## Finish Report (2026-11-30)
+
+Scope: B (VS Code extension, TypeScript).
+
+Defect: `ServerDiscovery.pause()` suspended the poll chain without retiring its epoch (`_pollId`), so a `resume()` during an in-flight scan produced a second chain that persisted for the session.
+
+Change: `pause()` in `extension/src/server-discovery-core.ts` now increments `_pollId` (as `stop()` does). The in-flight scan's result is discarded at its epoch check; `resume()` starts the single new chain on the fresh epoch.
+
+Tests: added `should keep a single scan chain when resumed during an in-flight scan` to `extension/src/test/server-discovery.test.ts` (slow-probe fetch stub, asserts probes per 30s cycle stays at one chain's rate). Full extension mocha suite: 3395 passing. The test was not confirmed to fail without the fix (verification step blocked by sandbox permissions).
+
+Residual: a scan in flight at pause time has its result discarded rather than applied; the next scan after resume re-establishes state.

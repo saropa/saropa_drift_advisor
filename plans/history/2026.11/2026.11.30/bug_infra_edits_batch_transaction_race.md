@@ -1,6 +1,6 @@
 # BUG: Concurrent `/api/edits/apply` requests corrupt each other's transaction — one request's ROLLBACK discards another's committed work
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Server
@@ -155,7 +155,10 @@ path (`ROLLBACK;` on any error) is not scoped to the transaction this request ac
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+- `ServerContext.runExclusiveWrite` (single-slot async chain, same pattern as the snapshot persist chain) serializes writers; a failed write does not block later ones.
+- `EditsBatchHandler` runs the whole BEGIN..COMMIT window inside it (covers HTTP and VM-service entry points) and emits ROLLBACK only when its own BEGIN succeeded.
+- `cell_update_handler`, `index_batch_handler`, and `import_handler` route their writeQuery calls through the same lock.
+- Regression tests: `test/edits_batch_serialization_test.dart`.
 
 ---
 
@@ -173,3 +176,12 @@ path (`ROLLBACK;` on any error) is not scoped to the transaction this request ac
 - Data risk: **silent loss of committed edits** and silent inclusion of unrelated writes in a
   rolled-back transaction. The success envelope is returned either way, so the user has no signal.
 - Frequency: intermittent; proportional to client concurrency and batch size.
+
+---
+
+## Finish Report (2026-11-30)
+
+Concurrent batch applies shared one SQLite connection with no serialization, so one request's error-path ROLLBACK could discard another's transaction. Writers are now serialized through `ServerContext.runExclusiveWrite` and ROLLBACK is scoped to a successful BEGIN.
+
+- Scope: Dart server code only. `dart analyze lib/src/server` clean; `dart test` on the new test, `index_batch_handler_test.dart`, `drift_debug_import_test.dart`: all passed.
+- Known limit: writes issued directly by the host app (outside the advisor) are not covered by the lock. The lock is not re-entrant.

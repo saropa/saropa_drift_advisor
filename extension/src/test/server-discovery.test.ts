@@ -222,6 +222,35 @@ describe('ServerDiscovery', () => {
     );
   });
 
+  it('should keep a single scan chain when resumed during an in-flight scan', async () => {
+    // Regression: pause() did not retire the poll epoch, so a resume() that
+    // landed while a scan was still awaiting let the old scan AND the new
+    // chain both reschedule, doubling the probe rate.
+    // Every probe hangs 4s (like a filtered port) before refusing.
+    fetchStub.callsFake(
+      () => new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('connection refused')), 4000);
+      }),
+    );
+    discovery = new ServerDiscovery(defaultConfig());
+    discovery.start();
+    await clock.tickAsync(100); // scan #1 now in flight
+
+    discovery.pause();
+    discovery.resume(); // starts scan #2 while #1 is still awaiting
+
+    // Let both scans resolve, then measure over several 30s cycles.
+    await clock.tickAsync(5000);
+    const before = fetchStub.callCount;
+    await clock.tickAsync(30000 * 4);
+    const probesPerCycle = (fetchStub.callCount - before) / 4;
+    // One chain probes 3 ports per cycle; a forked chain would probe ~6.
+    assert.ok(
+      probesPerCycle <= 3.75,
+      `expected one scan chain (~3 probes/cycle), got ${probesPerCycle}`,
+    );
+  });
+
   it('should auto-recover from backoff to searching after 3 backoff cycles', async () => {
     discovery = new ServerDiscovery(defaultConfig());
     discovery.start();

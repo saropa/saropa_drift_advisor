@@ -126,7 +126,9 @@ final class ImportHandler {
         format: format,
         data: data,
         table: table,
-        writeQuery: writeQuery,
+        // Each import row write is serialized against batch transactions.
+        writeQuery: (String sql) =>
+            _ctx.runExclusiveWrite<void>(() => writeQuery(sql)),
         sqlLiteral: ServerUtils.sqlLiteral,
         csvColumnMapping: csvColumnMapping,
       );

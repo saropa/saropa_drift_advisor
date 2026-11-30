@@ -134,6 +134,11 @@ export class ServerDiscovery {
   pause(): void {
     if (!this._running || this._paused) return;
     this._paused = true;
+    // Retire the current polling session exactly as stop() does. Without this
+    // bump an in-flight scan keeps a matching _pollId, so a resume() that lands
+    // before it resolves lets BOTH the old scan and the new chain reschedule —
+    // two chains sharing one _pollTimeout and doubling the probe rate.
+    this._pollId++;
     if (this._pollTimeout !== undefined) {
       clearTimeout(this._pollTimeout);
       this._pollTimeout = undefined;

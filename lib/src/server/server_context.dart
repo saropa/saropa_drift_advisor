@@ -309,6 +309,28 @@ final class ServerContext {
   /// file writes. Each [_persistSnapshots] appends to this chain.
   Future<void> _snapshotPersistChain = Future<void>.value();
 
+  /// Tail of the write-serialization queue used by [runExclusiveWrite].
+  Future<void> _writeChain = Future<void>.value();
+
+  /// Runs [action] only after every previously queued write has finished.
+  ///
+  /// WHY: all write paths share ONE host SQLite connection, but Dart's
+  /// HttpServer dispatches requests concurrently. Without serialization a
+  /// batch's BEGIN IMMEDIATE ... COMMIT window could be interleaved by another
+  /// request's BEGIN (throws "cannot start a transaction within a transaction")
+  /// whose error-path ROLLBACK then discards the first request's work, or by a
+  /// stray single write that gets swept into the batch's rollback. Chaining
+  /// (same pattern as [_snapshotPersistChain]) guarantees one writer at a time.
+  /// Not re-entrant: [action] must not call [runExclusiveWrite] itself.
+  Future<T> runExclusiveWrite<T>(Future<T> Function() action) {
+    final Future<void> previous = _writeChain;
+    final Future<T> result = previous.then((_) => action());
+    // Keep the chain alive after a failure: a failed write must not block
+    // later writers, and its error is delivered to its own caller via [result].
+    _writeChain = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
   /// Completes when all snapshot writes queued so far have finished. Lets a host
   /// await a durable on-disk state before shutting the process down, and gives
   /// tests a deterministic point to read the persisted file. Resolves

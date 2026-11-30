@@ -115,7 +115,8 @@ final class IndexBatchHandler {
         stmt = '$stmt;';
       }
       try {
-        await writeQuery(stmt);
+        // Serialized so this DDL cannot land inside a batch's open transaction.
+        await _ctx.runExclusiveWrite<void>(() => writeQuery(stmt));
         applied++;
         results.add(<String, dynamic>{
           ServerConstants.jsonKeyIndex: entry.key,

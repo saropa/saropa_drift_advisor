@@ -65,8 +65,27 @@ final class EditsBatchHandler {
       }
     }
 
+    // Serialize the whole BEGIN..COMMIT window against every other write path
+    // so concurrent requests cannot share or roll back each other's transaction.
+    await _ctx.runExclusiveWrite<void>(
+      () => _runTransaction(writeQuery, statements),
+    );
+
+    await _ctx.checkDataChange();
+  }
+
+  /// Executes BEGIN / [statements] / COMMIT, rolling back on failure. Caller
+  /// must hold the write lock ([ServerContext.runExclusiveWrite]).
+  Future<void> _runTransaction(
+    DriftDebugWriteQuery writeQuery,
+    List<String> statements,
+  ) async {
+    // True only once THIS request's BEGIN succeeded. ROLLBACK is emitted only
+    // then, so a failed BEGIN can never roll back someone else's transaction.
+    var opened = false;
     try {
       await writeQuery('BEGIN IMMEDIATE;');
+      opened = true;
       for (final entry in statements.asMap().entries) {
         final rawStmt = entry.value;
         var s = rawStmt.trim();
@@ -89,19 +108,19 @@ final class EditsBatchHandler {
       }
       await writeQuery('COMMIT;');
     } on Object catch (error, stack) {
-      try {
-        await writeQuery('ROLLBACK;');
-      } on Object catch (rollbackError, rollbackStack) {
-        // Rollback failures are non-fatal to caller semantics, but must be
-        // logged to preserve observability of transaction cleanup issues.
-        _ctx.logError(rollbackError, rollbackStack);
+      if (opened) {
+        try {
+          await writeQuery('ROLLBACK;');
+        } on Object catch (rollbackError, rollbackStack) {
+          // Rollback failures are non-fatal to caller semantics, but must be
+          // logged to preserve observability of transaction cleanup issues.
+          _ctx.logError(rollbackError, rollbackStack);
+        }
       }
       // Surface and log the original transactional failure.
       _ctx.logError(error, stack);
       rethrow;
     }
-
-    await _ctx.checkDataChange();
   }
 
   /// POST body: `{ "statements": [ "UPDATE ...", ... ] }`.

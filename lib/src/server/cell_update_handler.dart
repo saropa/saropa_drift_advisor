@@ -215,7 +215,8 @@ final class CellUpdateHandler {
     }
 
     try {
-      await writeQuery(sql);
+      // Serialized so this write cannot land inside a batch's open transaction.
+      await _ctx.runExclusiveWrite<void>(() => writeQuery(sql));
     } on Object catch (error, stack) {
       _ctx.logError(error, stack);
       res.statusCode = HttpStatus.internalServerError;
