@@ -74,6 +74,33 @@ Saropa Drift now connects to Saropa Capture again, and recognizes Saropa Transla
 ### Internal
 
 - **Publish tooling mirrors changelog to extension automatically.** `_stamp_changelog` and `_update_changelog_version` now write `extension/CHANGELOG.md` after updating the main changelog, preventing the two files from drifting apart.
+- **Server answers CORS preflight requests.** When `corsOrigin` is set, `OPTIONS` now returns `204` with `Allow-Methods`, `Allow-Headers`, `Max-Age` and `Vary: Origin`, so cross-origin POST endpoints work.
+- **Host discovery manifest removed on deactivation.** `~/.saropa_drift_advisor/server.json` is now removed via an awaited `deactivate()` task, so it no longer survives VS Code shutdown and points agents at a dead port.
+- **Slow-query threshold setting plumbed through.** `driftViewer.performance.slowThresholdMs` is now sent to the server over HTTP and the VM service. The default is 100 ms everywhere (was 500 in the setting).
+- **`openIssues` routes categories to the correct view.** `drift`, `schema` and `other` now open the Drift Health view instead of the dashboard, and unmapped categories are logged.
+- **Publish pipeline fails on stale `bundle.js`.** The publish script and CI workflow now rebuild `assets/web/bundle.js` and fail when the committed copy is stale; esbuild options extracted to `esbuild.options.mjs`.
+- **Caller-pinned diagnostics resolve to workspace files.** Slow-query and N+1 diagnostics now resolve `package:` URIs to real workspace files via `pubspec.yaml` and `package_config.json`, falling back to the table definition when unresolvable.
+- **Cell update `rowsAffected` no longer relies on `changes()`.** Uses `COUNT(*)` before the write, so split read/write hosts and concurrent requests get correct values. Insert capture uses `MAX(rowid)` instead of `last_insert_rowid()`.
+- **Cross-discovery recommends Log Capture on Drift packages.** The recommendation now triggers on `drift`, `drift_dev` or `moor` in `pubspec.yaml`, instead of a nonexistent `saropa_log_capture` Dart package.
+- **Diagnostics mirror stamps `commitSha` per diagnostic.** Each diagnostic now carries its own `commitSha`, not only the envelope root, so Log Capture and Lints can read Advisor's capture commit.
+- **Diagnostic refresh caches parsed files.** The scan no longer re-opens every Dart file; results are cached per file with watcher invalidation, generated code is skipped, and reads use `workspace.fs` in bounded batches.
+- **Discovery pause/resume no longer forks a second scan chain.** `pause()` now increments the poll epoch, so a resume during an in-flight scan starts one chain, not two.
+- **Concurrent batch edits serialized.** `EditsBatchHandler`, `CellUpdateHandler`, `IndexBatchHandler` and `ImportHandler` now run writes through an exclusive lock, preventing interleaved transactions and misscoped `ROLLBACK`.
+- **Explain index metadata fetched in one internal query.** Replaced the per-table N+1 `PRAGMA index_list`/`index_info` loop with a single timed internal query; falls back to the old loop on older SQLite.
+- **Host L10N bundles packaged in the VSIX.** `extension/package.json` now declares `"l10n": "./l10n"` and the publish pipeline stages the root bundles into `extension/l10n/`, so non-English VS Code users get translated strings. Publish fails if bundles are missing.
+- **`/api/dump` streams in bounded pages.** The endpoint now streams in 500-row pages, caps each table at 50,000 rows with a `-- TRUNCATED` marker, and writes BLOB columns as `NULL` unless `?blobs=true`.
+- **Generation watcher stale poll chain fixed.** A stale poll chain no longer clears the new session's abort controller after a server switch, so `stop()` always cancels the current in-flight request.
+- **Health panel validates webview commands.** Commands requested by the webview are now allowlisted to registered `driftViewer.*` commands only, preventing arbitrary command execution from escaped database text.
+- **`/api/issues` sources documented.** All four sources and filter tokens (including `soft-relationship(s)`) are now in `doc/API.md`, with a note that source values are additive without a `schemaVersion` bump.
+- **Mutation capture bounded.** Before/after snapshots are capped at 100 rows (clipped ones flagged `truncated`) and the 500-event ring has an 8 MB byte budget, preventing memory blowup on broad predicates.
+- **Panel shell load sends auth token and checks HTTP status.** The viewer panel now sends `Authorization: Bearer` on loopback, respects the 8-second timeout, and shows a "Cannot connect" page with a Retry button on non-2xx responses.
+- **Query timing hot path no longer captures stack traces.** Caller attribution is now opt-in via `captureCallerFrames`; the 500-entry timing buffer evicts in O(1) via `ListQueue`; fixed the frame regex missing names with spaces.
+- **Saropa Lints scan uses full diagnostic range and impact.** The scan ingestion now uses the scanner's `endLine`/`endColumn` to highlight the full span, and surfaces the rule-declared `impact` in the message.
+- **Server manager clears dead server before replacement prompt.** Dismissing the QuickPick after a server dies now leaves the extension disconnected instead of pointing at the dead port.
+- **VM teardown waits for the last debug session.** Ending one of several Dart/Flutter debug sessions no longer disconnects the VM transport, DVR recording and diagnostics from sessions still running.
+- **Webview message handler rejections surfaced.** Health, Anomalies, Index Suggestions and Perf Baseline panels now show an error toast on handler failure instead of silently dropping the promise rejection.
+- **Web viewer gated in CI, pre-commit and publish.** `typecheck:web` and `test:web` now run in the GitHub Actions workflow, the husky pre-commit hook (Gate 9) and the publish pipeline.
+- **API doc endpoint parity check.** New `scripts/check_api_doc_endpoint_parity.py` fails when a routed `/api/...` path is missing from `doc/API.md`.
 
 ---
 
