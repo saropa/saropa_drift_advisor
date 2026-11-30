@@ -98,8 +98,69 @@ export function parseDateTimeAsText(buildYamlContent: string): boolean {
 }
 
 /**
- * Find all Dart files (excluding build/) and parse table definitions.
- * Used by DiagnosticManager to build context for providers.
+ * Exclude glob for the workspace scan. Skips provably-empty inputs:
+ * build output, .dart_tool, and generated code (drift_dev emits
+ * `class $XTable extends X with TableInfo`, never `extends Table {`, and
+ * generated files contain no user-actionable customSelect calls).
+ * Single source of truth so tests can assert it.
+ */
+export const DART_SCAN_EXCLUDE =
+  '{**/build/**,**/.dart_tool/**,**/*.g.dart,**/*.freezed.dart,**/*.mocks.dart,**/.symlinks/**}';
+
+/** Max concurrent file reads — I/O-parallel without exhausting handles. */
+const READ_BATCH_SIZE = 20;
+
+/**
+ * Module-level scan cache. Dart sources change on save, not on every
+ * database poll, so a refresh triggered by a schema change must not re-read
+ * thousands of unchanged files. `null` entries record "scanned, nothing
+ * relevant" so irrelevant files are not re-read either.
+ */
+let _uriList: vscode.Uri[] | undefined;
+const _perFile = new Map<string, IDartFileInfo | null>();
+let _watcher: vscode.FileSystemWatcher | undefined;
+
+/** Drop the cache (used by tests and on dispose). */
+export function resetDartFileCache(): void {
+  _uriList = undefined;
+  _perFile.clear();
+  _watcher?.dispose();
+  _watcher = undefined;
+}
+
+/**
+ * Lazily create the watcher that invalidates the cache. Change drops one
+ * file; create/delete also drop the URI list so findFiles re-runs.
+ */
+function ensureWatcher(): void {
+  if (_watcher) return;
+  const w = vscode.workspace.createFileSystemWatcher('**/*.dart');
+  w.onDidChange((u) => { _perFile.delete(u.toString()); });
+  w.onDidCreate((u) => { _perFile.delete(u.toString()); _uriList = undefined; });
+  w.onDidDelete((u) => { _perFile.delete(u.toString()); _uriList = undefined; });
+  _watcher = w;
+}
+
+/** Parse one document's text into an info record, or null when irrelevant. */
+function toInfo(uri: vscode.Uri, text: string): IDartFileInfo | null {
+  const tables = parseDartTables(text, uri.toString());
+  // Include files that define table classes (for schema checks) OR
+  // contain raw-SQL calls like customSelect/customStatement (for
+  // column-name validation). Without the raw-SQL arm, DAO/repository
+  // files — the standard location for raw SQL — are never scanned.
+  if (tables.length > 0 || RAW_SQL_CALL.test(text)) {
+    return { uri, text, tables, suppressions: parseInlineSuppressions(text) };
+  }
+  return null;
+}
+
+/**
+ * Find Dart files (excluding generated/vendored code) and parse table
+ * definitions. Used by DiagnosticManager to build context for providers.
+ *
+ * Results are cached per file and invalidated by a FileSystemWatcher, so a
+ * refresh with no file changes performs no reads. Dirty open editors bypass
+ * the cache so unsaved edits are honoured without opening every file.
  *
  * Returns an empty array immediately when the workspace does not declare
  * `drift` or `saropa_drift_advisor` in pubspec.yaml, avoiding false
@@ -111,35 +172,46 @@ export async function parseDartFilesInWorkspace(): Promise<IDartFileInfo[]> {
     return [];
   }
 
-  const dartUris = await vscode.workspace.findFiles(
-    '**/*.dart',
-    '**/build/**',
-  );
+  ensureWatcher();
+  if (!_uriList) {
+    _uriList = await vscode.workspace.findFiles('**/*.dart', DART_SCAN_EXCLUDE);
+  }
+  const uris = _uriList;
   const files: IDartFileInfo[] = [];
 
-  for (const uri of dartUris) {
-    try {
-      const doc = await vscode.workspace.openTextDocument(uri);
-      const text = doc.getText();
-      const tables = parseDartTables(text, uri.toString());
+  // Unsaved buffers by URI: their text is newer than disk and the cache.
+  const dirty = new Map<string, vscode.TextDocument>();
+  for (const d of vscode.workspace.textDocuments ?? []) {
+    if (d.isDirty) dirty.set(d.uri.toString(), d);
+  }
 
-      // Include files that define table classes (for schema checks) OR
-      // contain raw-SQL calls like customSelect/customStatement (for
-      // column-name validation). Without the raw-SQL arm, DAO/repository
-      // files — the standard location for raw SQL — are never scanned.
-      // Table-scoped checkers iterate file.tables, so a file with zero
-      // tables contributes nothing to them and needs no further guarding.
-      if (tables.length > 0 || RAW_SQL_CALL.test(text)) {
-        files.push({
-          uri,
-          text,
-          tables,
-          suppressions: parseInlineSuppressions(text),
-        });
+  const scanOne = async (uri: vscode.Uri): Promise<void> => {
+    const key = uri.toString();
+    try {
+      const open = dirty.get(key);
+      if (open) {
+        const info = toInfo(uri, open.getText());
+        if (info) files.push(info);
+        return;
       }
+      if (_perFile.has(key)) {
+        const hit = _perFile.get(key);
+        if (hit) files.push(hit);
+        return;
+      }
+      // Read bytes directly: openTextDocument would keep every workspace
+      // file resident in VS Code's document manager.
+      const bytes = await vscode.workspace.fs.readFile(uri);
+      const info = toInfo(uri, Buffer.from(bytes).toString('utf-8'));
+      _perFile.set(key, info);
+      if (info) files.push(info);
     } catch {
       // Skip files that can't be read
     }
+  };
+
+  for (let i = 0; i < uris.length; i += READ_BATCH_SIZE) {
+    await Promise.all(uris.slice(i, i + READ_BATCH_SIZE).map(scanOne));
   }
 
   return files;

@@ -20,6 +20,8 @@ const SRC_ROOT = path.resolve(__dirname, '..', '..', 'src');
 const CONVERTED_SITES = [
   'definition/drift-source-locator.ts',
   'decorations/file-decoration-provider.ts',
+  // Reads via workspace.fs + per-file cache, never openTextDocument.
+  'diagnostics/dart-file-parser.ts',
 ];
 
 /**
@@ -28,7 +30,6 @@ const CONVERTED_SITES = [
  * (remove the entry) or when a NEW site appears (add it here or convert it).
  */
 const KNOWN_UNCONVERTED = [
-  'diagnostics/dart-file-parser.ts',
   'invariants/invariant-diagnostics.ts',
   'migration-gen/migration-gen-commands.ts',
   'schema-diff/schema-diff-commands.ts',

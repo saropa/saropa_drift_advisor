@@ -8,7 +8,7 @@
 import * as assert from 'assert';
 import * as sinon from 'sinon';
 import { Uri, workspace } from './vscode-mock';
-import { isDriftProject, parseDateTimeAsText, RAW_SQL_CALL, workspaceUsesDrift } from '../diagnostics/dart-file-parser';
+import { DART_SCAN_EXCLUDE, isDriftProject, parseDartFilesInWorkspace, parseDateTimeAsText, RAW_SQL_CALL, resetDartFileCache, workspaceUsesDrift } from '../diagnostics/dart-file-parser';
 import { dartToSqlType } from '../schema-diff/dart-schema';
 
 describe('isDriftProject', () => {
@@ -223,5 +223,51 @@ describe('dartToSqlType', () => {
 
   it('should return undefined for unknown Dart types', () => {
     assert.strictEqual(dartToSqlType('UnknownColumn', false), undefined);
+  });
+});
+
+// Scan cache: exclude glob and no-re-read-on-second-refresh behavior.
+describe('parseDartFilesInWorkspace cache', () => {
+  let readStub: sinon.SinonStub;
+  let findStub: sinon.SinonStub;
+
+  beforeEach(() => {
+    resetDartFileCache();
+    (workspace as any).workspaceFolders = [
+      { uri: Uri.parse('file:///project'), name: 'project', index: 0 },
+    ];
+    readStub = sinon.stub(workspace.fs, 'readFile');
+    findStub = sinon.stub(workspace, 'findFiles');
+    findStub.resolves([Uri.parse('file:///project/lib/dao.dart')]);
+    readStub.callsFake(async (u: any) => new TextEncoder().encode(
+      String(u.path).endsWith('pubspec.yaml')
+        ? 'dependencies:\n  drift: ^2.0.0\n'
+        : 'void f() { customSelect("select 1"); }',
+    ));
+  });
+
+  afterEach(() => {
+    readStub.restore();
+    findStub.restore();
+    resetDartFileCache();
+    (workspace as any).workspaceFolders = undefined;
+  });
+
+  it('excludes generated and vendored Dart', async () => {
+    await parseDartFilesInWorkspace();
+    assert.strictEqual(findStub.firstCall.args[1], DART_SCAN_EXCLUDE);
+    assert.ok(DART_SCAN_EXCLUDE.includes('*.g.dart'));
+    assert.ok(DART_SCAN_EXCLUDE.includes('.dart_tool'));
+  });
+
+  it('does not re-read unchanged files on a second refresh', async () => {
+    const first = await parseDartFilesInWorkspace();
+    const dartReads = () => readStub.getCalls()
+      .filter((c) => String(c.args[0].path).endsWith('.dart')).length;
+    assert.strictEqual(first.length, 1);
+    assert.strictEqual(dartReads(), 1);
+    await parseDartFilesInWorkspace();
+    assert.strictEqual(dartReads(), 1);
+    assert.strictEqual(findStub.callCount, 1);
   });
 });

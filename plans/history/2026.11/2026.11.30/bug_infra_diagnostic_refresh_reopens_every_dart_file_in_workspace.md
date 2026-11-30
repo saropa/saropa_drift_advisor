@@ -1,6 +1,6 @@
 # BUG: Every diagnostic refresh re-opens and re-parses every `.dart` file in the workspace, including generated code
 
-**Status: Open**
+**Status: Fixed** — per-file cache + FileSystemWatcher invalidation, widened exclude glob, fs.readFile in batches of 20, dirty buffers honoured.
 
 Created: 2026-09-02
 Component: Extension
