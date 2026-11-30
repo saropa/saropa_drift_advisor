@@ -30,6 +30,7 @@ import * as vscode from 'vscode';
 import type { DriftAdvisorApi } from './log-capture-api';
 import { ts } from './extension-phase-utils';
 import { activateInner } from './extension-activate-inner';
+import { maybeShowRatePrompt } from './rate-prompt';
 import { runDeactivationTasks } from './deactivation-tasks';
 
 // --- Public entry point ---
@@ -45,6 +46,11 @@ export function activate(context: vscode.ExtensionContext): DriftAdvisorApi | un
   const channel = vscode.window.createOutputChannel('Saropa Drift');
   context.subscriptions.push(channel);
   channel.appendLine(`[${ts()}] Saropa Drift activating...`);
+
+  // Show the one-time rating prompt on activation. Fire-and-forget: it
+  // guards itself with a flag in globalState and catches its own failures,
+  // so it can never block or break activation.
+  void maybeShowRatePrompt(context);
 
   try {
     return activateInner(context, channel);

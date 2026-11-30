@@ -64,7 +64,7 @@ Saropa Drift now connects to Saropa Capture again, and recognizes Saropa Transla
 ### Added
 
 - **Saropa Translate in the suite findings.** Findings that Saropa Translate leaves for the other Saropa tools are labeled with its name, and their action buttons can open Translate.
-- **Rating prompt** — after the second successful use of the database viewer or browser open, a one-time prompt offers to rate the extension on the VS Code Marketplace or Open VSX. The prompt can be deferred or permanently dismissed.
+- **Rating prompt** — on first activation, a one-time message offers to rate the extension on the VS Code Marketplace or Open VSX.
 - **Every release entry links to its saropa.com changelog page.** A "Full release history" header line and per-release `[saropa.com]` links added to both changelogs and the archive, so every mirror (pub.dev, GitHub, VS Code Marketplace) points readers at the canonical saropa.com page. The publish tooling (`_stamp_changelog`, `_update_changelog_version`) now writes and maintains the saropa.com link automatically and mirrors the result to `extension/CHANGELOG.md`.
 
 ### Changed

@@ -81,4 +81,9 @@ export const hostStrings: Record<string, string> = {
     'Turn query recording, diagnostics, file badges, and background sweeps back on — no restart needed.',
   'host.monitoring.serverDormantToast':
     'The connected Drift debug server has its monitoring kill switch engaged (it may have started dormant), so data requests will be refused until it is resumed.',
+  // --- Rating prompt (shown once on activation) ---
+  'host.rate.message':
+    'Finding Saropa Drift helpful? A quick rating or review helps other developers find it, and it really motivates the people building it. Every one counts!',
+  'host.rate.marketplace': 'Rate on Marketplace',
+  'host.rate.openVsx': 'Rate on Open VSX',
 };
