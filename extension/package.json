@@ -2,7 +2,7 @@
   "name": "drift-viewer",
   "displayName": "Saropa Drift",
   "description": "%extension.description%",
-  "version": "4.5.1",
+  "version": "4.6.0",
   "publisher": "saropa",
   "license": "MIT",
   "repository": {
@@ -1939,7 +1939,7 @@
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",
     "@types/sinon": "^22.0.2",
-    "@types/vscode": "^1.146.0",
+    "@types/vscode": "^1.134.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
     "mocha": "^12.0.3",

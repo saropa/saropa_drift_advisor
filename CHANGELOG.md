@@ -52,7 +52,7 @@ Full release history: <https://saropa.com/developers/saropa-drift-advisor/change
 
 ---
 
-## [4.6.0] - Unreleased
+## [4.6.0]
 
 Saropa Drift now connects to Saropa Capture again, and recognizes Saropa Translate as a suite member. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-6-0)
 

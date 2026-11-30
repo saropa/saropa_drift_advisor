@@ -437,7 +437,13 @@ void main() {
             {'c': 2},
           ];
         }
-        if (sql.contains('SELECT * FROM "items"')) {
+        // The dump handler now pages with an explicit column list
+        // (`SELECT "id", "name" FROM "items" LIMIT n OFFSET m`) instead of
+        // `SELECT *`; the old exact-match fell through to the generic
+        // one-row branch below and dropped the second row. Serve both rows
+        // on the first page and nothing afterwards so paging terminates.
+        if (sql.contains('FROM "items" LIMIT')) {
+          if (!sql.contains('OFFSET 0')) return <Map<String, dynamic>>[];
           return [
             {'id': 1, 'name': 'first'},
             {'id': 2, 'name': "second's"},

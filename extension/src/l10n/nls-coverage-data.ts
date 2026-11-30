@@ -12,4 +12,15 @@
 export const NLS_TOTAL_KEYS = 262;
 
 /** Translated-locale → percent of manifest values that differ from English (0–100). */
-export const NLS_COVERAGE: Record<string, number> = {};
+export const NLS_COVERAGE: Record<string, number> = {
+  'de': 0,
+  'es': 0,
+  'fr': 0,
+  'it': 0,
+  'ja': 0,
+  'ko': 0,
+  'pt-br': 0,
+  'ru': 0,
+  'zh-cn': 0,
+  'zh-tw': 0,
+};

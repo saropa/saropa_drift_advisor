@@ -259,13 +259,22 @@ final class SqlHandler {
           final created = <String, dynamic>{
             'name': idx,
             'columns': <String>[],
-            'unique': r['uniq'] is int && (r['uniq'] as int) > 0,
+            // Null-safe: read 'uniq' once into a local so the type check and
+            // the comparison use the same promoted value instead of indexing
+            // the JSON-like row map twice (a missing/NULL key must yield false).
+            'unique': switch (r['uniq']) {
+              final int u => u > 0,
+              _ => false,
+            },
           };
           indexes.putIfAbsent(tbl, () => <Map<String, dynamic>>[]).add(created);
           return created;
         });
         final col = r['col']?.toString() ?? '';
-        if (col.isNotEmpty) (entry['columns'] as List<String>).add(col);
+        // Null-safe: type-test instead of a hard cast so a missing or
+        // wrongly-typed 'columns' entry is skipped rather than throwing.
+        final columns = entry['columns'];
+        if (col.isNotEmpty && columns is List<String>) columns.add(col);
       }
       return indexes;
     } on TimeoutException {

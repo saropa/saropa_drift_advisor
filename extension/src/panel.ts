@@ -17,6 +17,7 @@ import { EditingBridge } from './editing/editing-bridge';
 import { FilterBridge } from './filters/filter-bridge';
 import { FkNavigator } from './navigation/fk-navigator';
 import { isLoopbackHost } from './shared-utils';
+import { assembleShellHtml, loadErrorHtml, loadingHtml, vmOnlyFallbackHtml } from './panel-html';
 import { DEFAULT_FETCH_TIMEOUT_MS, fetchWithTimeout } from './transport/fetch-utils';
 
 export class DriftViewerPanel {
@@ -163,15 +164,7 @@ export class DriftViewerPanel {
 
   /** Static HTML when connected via VM Service only (no HTTP server to load). */
   private _showVmOnlyFallback(): void {
-    this._panel.webview.html = `
-      <html><body style="padding:2rem;font-family:system-ui;color:var(--vscode-foreground);max-width:42rem;">
-        <h2>Connected via VM Service</h2>
-        <p>You're connected to the Drift debug server through the Dart VM Service (debug session). The full web UI is not available in this mode.</p>
-        <ul>
-          <li>Use the <strong>Database</strong> tree in the sidebar for schema, tables, and running SQL.</li>
-          <li><strong>Open in browser</strong> is only available when the app is reachable over HTTP (e.g. same network or port forward).</li>
-        </ul>
-      </body></html>`;
+    this._panel.webview.html = vmOnlyFallbackHtml();
   }
 
   private async _loadContent(host: string, port: number): Promise<void> {
@@ -187,11 +180,7 @@ export class DriftViewerPanel {
     const fetchUrl = lang ? `${baseUrl}?locale=${lang}` : baseUrl;
 
     // Show loading state immediately
-    this._panel.webview.html = `
-      <html><body style="padding:2rem;font-family:system-ui;color:var(--vscode-foreground,#ccc);">
-        <h2>Loading Saropa Drift\u2026</h2>
-        <p>Connecting to <code>${baseUrl}</code></p>
-      </body></html>`;
+    this._panel.webview.html = loadingHtml(baseUrl);
 
     try {
       // The server gates EVERY request behind auth when authToken is set
@@ -224,55 +213,14 @@ export class DriftViewerPanel {
         return;
       }
 
-      let html = await resp.text();
-
-      // Inject <base> so relative fetch('/api/...') calls resolve to server
-      html = html.replace('<head>', `<head><base href="${baseUrl}/">`);
-
-      // Allow the debug server plus jsDelivr / Google Fonts so the same HTML
-      // shell works when /assets/web/* returns 404 (package root unavailable)
-      // and onerror falls back to CDN; drift-enhanced.css is injected the same way.
-      const csp = [
-        `default-src 'none'`,
-        `connect-src ${baseUrl}`,
-        `style-src 'unsafe-inline' ${baseUrl} https://cdn.jsdelivr.net https://fonts.googleapis.com`,
-        `script-src 'unsafe-inline' ${baseUrl} https://cdn.jsdelivr.net`,
-        `img-src ${baseUrl} data:`,
-        `font-src ${baseUrl} data: https://fonts.gstatic.com`,
-      ].join('; ');
-      html = html.replace(
-        '<head>',
-        `<head><meta http-equiv="Content-Security-Policy" content="${csp}">`,
-      );
-
-      // Inject editing script if bridge is available
-      if (this._editingBridge) {
-        const script = EditingBridge.injectedScript();
-        html = html.replace('</body>', `<script>${script}</script></body>`);
-      }
-
-      // Inject FK navigation script if navigator is available
-      if (this._fkNavigator) {
-        const fkScript = FkNavigator.injectedScript();
-        html = html.replace('</body>', `<script>${fkScript}</script></body>`);
-      }
-
-      // Inject filter script if bridge is available
-      if (this._filterBridge) {
-        const filterScript = FilterBridge.injectedScript();
-        html = html.replace('</body>', `<script>${filterScript}</script></body>`);
-      }
-
-      // Deep-link to a specific table when a sibling tool asked for one (plan 67
-      // R5). Sets the fragment before the web app runs, so its existing
-      // `#TableName` deep-link opens that table. Injected into <head> so it lands
-      // before the app's bundle; harmless when the table is absent (the app's
-      // own `tables.indexOf` guard simply ignores an unknown name).
-      if (this._focusTable) {
-        html = html.replace('<head>', `<head>${focusTableHashScript(this._focusTable)}`);
-      }
-
-      this._panel.webview.html = html;
+      // Assemble the webview document (base, CSP, bridge scripts, table
+      // deep-link) from the raw shell; flags mirror which bridges are attached.
+      this._panel.webview.html = assembleShellHtml(await resp.text(), baseUrl, {
+        editing: !!this._editingBridge,
+        fk: !!this._fkNavigator,
+        filter: !!this._filterBridge,
+        focusTable: this._focusTable,
+      });
     } catch {
       if (this._disposed || seq !== this._loadSeq) return;
       // Network error or timeout: no HTTP status available.
@@ -287,22 +235,7 @@ export class DriftViewerPanel {
    * the sidebar looks connected in that case and the cause is otherwise opaque.
    */
   private _showLoadError(baseUrl: string, status?: number): void {
-    const authHint = status === 401 || status === 403
-      ? `<p>The server rejected the request (HTTP ${status}). The auth token is missing or wrong — check the <code>driftViewer.authToken</code> setting.</p>`
-      : status !== undefined
-        ? `<p>The server answered with HTTP ${status}.</p>`
-        : '';
-    this._panel.webview.html = `
-        <html><body style="padding:2rem;font-family:system-ui;">
-          <h2>Cannot connect to Drift debug server</h2>
-          <p>Expected server at <code>${baseUrl}</code></p>
-          ${authHint}
-          <p>Make sure your Flutter app is running with <code>DriftDebugServer.start()</code>.</p>
-          <button onclick="(function(){
-            const vscode = acquireVsCodeApi();
-            vscode.postMessage({ command: 'retry' });
-          })()">Retry</button>
-        </body></html>`;
+    this._panel.webview.html = loadErrorHtml(baseUrl, status);
   }
 
   dispose(): void {
@@ -321,19 +254,5 @@ export class DriftViewerPanel {
     this._disposables.forEach((d) => d.dispose());
   }
 }
-
-/**
- * Builds the inline script that sets the document fragment to [table], so the
- * loaded web app's existing `#TableName` deep-link (in bundle.js) opens that
- * table. Exported for tests.
- *
- * Defense in depth on the table name (untrusted: it can arrive from a sibling
- * tool's diagnostic): `encodeURIComponent` strips the characters that could end
- * the `<script>`/break the URL fragment (`<`, `>`, `/`, quotes all percent-
- * encode), and `JSON.stringify` then wraps the result as a safe JS string
- * literal. The web app decodes it back with `decodeURIComponent`.
- */
-export function focusTableHashScript(table: string): string {
-  const encoded = JSON.stringify(encodeURIComponent(table));
-  return `<script>try{location.hash=${encoded};}catch(e){}</script>`;
-}
+// Re-exported so existing importers (tests) keep resolving it from panel.
+export { focusTableHashScript } from './panel-html';
