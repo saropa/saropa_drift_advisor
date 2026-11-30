@@ -1,6 +1,6 @@
 # BUG: Saropa Lints scan ingestion discards `endLine`/`endColumn`/`impact`, producing one-character squiggles
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Extension
@@ -226,7 +226,7 @@ Stale assumption encoded as a comment: `saropa-lints-report.ts:88` states "No le
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+Implemented in `extension/src/saropa-lints-report.ts`: optional `endLine`/`endColumn`/`impact` on `IScanDiagnostic`; `toDiagnostic` builds the full range when the end is after the start (else single-char fallback); `impact` appended to the message as `Impact: <level>`. Regression tests added to `extension/src/test/saropa-lints-diagnostics.test.ts`. `failOn` summary (item 4) not done - optional.
 
 Suggested shape:
 

@@ -13,6 +13,9 @@ import * as vscode from 'vscode';
 /** Diagnostic source label shown on each published finding. */
 export const DIAGNOSTIC_SOURCE = 'Saropa Lints';
 
+/** Label prefixing the rule-declared impact appended to diagnostic messages. */
+const IMPACT_LABEL = 'Impact';
+
 /** One finding from the scanner's `--format json` report (schema v1). */
 export interface IScanDiagnostic {
   filePath: string;
@@ -20,6 +23,12 @@ export interface IScanDiagnostic {
   line: number;
   /** 1-based column (analyzer convention). */
   column: number;
+  /** 1-based end line (inclusive). Optional: older scanners omit it. */
+  endLine?: number;
+  /** 1-based end column (exclusive). Optional: older scanners omit it. */
+  endColumn?: number;
+  /** Rule-declared impact (error/warning/info); null for non-saropa rules. */
+  impact?: string | null;
   ruleName: string;
   /** Analyzer severity name: 'ERROR' | 'WARNING' | 'INFO' (case-insensitive). */
   severity: string;
@@ -89,14 +98,34 @@ function toDiagnostic(d: IScanDiagnostic): vscode.Diagnostic {
   // 0/negative coordinate (defensive against a malformed report) can't throw.
   const line = Math.max(0, d.line - 1);
   const col = Math.max(0, d.column - 1);
-  // No length is reported, so highlight a single character at the location;
-  // VS Code widens to the token under the cursor when needed.
-  const range = new vscode.Range(line, col, line, col + 1);
+  // Bug fix: the scanner (schema v1) DOES report the end position, which the
+  // old code ignored, yielding one-character squiggles. Use it when present.
+  // endLine is 1-based inclusive; endColumn is 1-based exclusive, so after the
+  // -1 shift it is exactly the 0-based exclusive end vscode.Range expects.
+  let endLine = line;
+  let endCol = col + 1;
+  if (typeof d.endLine === 'number' && typeof d.endColumn === 'number') {
+    const candEndLine = Math.max(0, d.endLine - 1);
+    const candEndCol = Math.max(0, d.endColumn - 1);
+    // Reject an end that is not after the start (malformed or older scanner);
+    // otherwise keep the single-character fallback so the finding still shows.
+    if (candEndLine > line || (candEndLine === line && candEndCol > col)) {
+      endLine = candEndLine;
+      endCol = candEndCol;
+    }
+  }
+  const range = new vscode.Range(line, col, endLine, endCol);
 
   const problem = d.problemMessage ?? d.ruleName;
-  const message = d.correctionMessage
+  let message = d.correctionMessage
     ? `${problem}\n${d.correctionMessage}`
     : problem;
+  // The rule-declared impact is independent of analyzer severity, so a rule at
+  // INFO severity with high impact would otherwise look like any other info.
+  // Surface it in the message rather than dropping it.
+  if (d.impact) {
+    message += `\n${IMPACT_LABEL}: ${d.impact}`;
+  }
 
   const diag = new vscode.Diagnostic(range, message, mapScanSeverity(d.severity));
   diag.source = DIAGNOSTIC_SOURCE;

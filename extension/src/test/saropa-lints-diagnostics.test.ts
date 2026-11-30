@@ -113,6 +113,37 @@ describe('SaropaLintsDiagnostics parsing', () => {
       assert.ok(first.message.includes('Use Y instead'), 'correction appended');
     });
 
+    it('uses endLine/endColumn for a multi-character range and surfaces impact', () => {
+      const r: IScanReport = {
+        version: 1,
+        diagnostics: [
+          {
+            filePath: 'lib/main.dart', line: 12, column: 7, endLine: 12, endColumn: 34,
+            ruleName: 'some_rule', severity: 'WARNING', impact: 'high', problemMessage: 'M',
+          },
+        ],
+      };
+      const d = mapReportToFileDiagnostics(r, '/root')[0].diagnostics[0];
+      assert.strictEqual(d.range.start.character, 6);
+      assert.strictEqual(d.range.end.line, 11);
+      assert.strictEqual(d.range.end.character, 33, '27 characters wide');
+      assert.ok(d.message.includes('Impact: high'));
+    });
+
+    it('falls back to one character when the end is missing or not after the start', () => {
+      const r: IScanReport = {
+        version: 1,
+        diagnostics: [
+          { filePath: 'lib/d.dart', line: 5, column: 3, ruleName: 'a', severity: 'INFO' },
+          { filePath: 'lib/d.dart', line: 5, column: 3, endLine: 5, endColumn: 3, ruleName: 'b', severity: 'INFO' },
+        ],
+      };
+      for (const d of mapReportToFileDiagnostics(r, '/root')[0].diagnostics) {
+        assert.strictEqual(d.range.end.line, 4);
+        assert.strictEqual(d.range.end.character, 3);
+      }
+    });
+
     it('uses the rule name as the message when no problemMessage is present', () => {
       const r: IScanReport = {
         version: 1,
