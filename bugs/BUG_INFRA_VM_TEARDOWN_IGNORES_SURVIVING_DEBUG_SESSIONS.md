@@ -1,6 +1,6 @@
 # BUG: Ending any one Dart/Flutter debug session tears down the VM transport even while other sessions are still running
 
-**Status: Open**
+**Status: Fix Ready**
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -298,7 +298,11 @@ should pin whichever semantics hold.
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+The `vscode.debug.sessions` API proposed in Root Cause does not exist (only `activeDebugSession`).
+`debug-commands-vm.ts` now tracks live dart/flutter sessions in a local Set (seeded from
+`activeDebugSession`, added on start, removed on terminate) and returns early from the
+teardown while the Set is non-empty. Regression test:
+`extension/src/test/debug-commands-vm-teardown.test.ts`.
 
 ---
 

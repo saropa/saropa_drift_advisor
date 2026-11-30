@@ -159,9 +159,19 @@ export function registerDebugCommandsVm(
     }
   }
 
+  // The VS Code API exposes no list of all debug sessions (only
+  // activeDebugSession), so track live dart/flutter sessions ourselves.
+  // Seeded with the active session in case one started before activation.
+  const liveDartSessions = new Set<vscode.DebugSession>();
+  const seed = vscode.debug.activeDebugSession;
+  if (seed && (seed.type === 'dart' || seed.type === 'flutter')) {
+    liveDartSessions.add(seed);
+  }
+
   context.subscriptions.push(
     vscode.debug.onDidStartDebugSession(async (session) => {
       if (session.type !== 'dart' && session.type !== 'flutter') return;
+      liveDartSessions.add(session);
       logConnection(`Debug session started (${session.type}). Trying VM Service…`);
       hoverCache.clear();
       const vmUri = await getVmServiceUri(session);
@@ -189,6 +199,12 @@ export function registerDebugCommandsVm(
   context.subscriptions.push(
     vscode.debug.onDidTerminateDebugSession((session) => {
       if (session.type !== 'dart' && session.type !== 'flutter') return;
+      // Bug fix: tear down only when NO dart/flutter session remains. In a
+      // multi-session workspace (app + tests, two flavors) ending one session
+      // used to close the VM transport, stop DVR and clear diagnostics for the
+      // surviving session, which is still serving and never self-heals.
+      liveDartSessions.delete(session);
+      if (liveDartSessions.size > 0) return;
       logConnection('Debug session ended. Drift disconnected.');
       void client.dvrStop().catch(() => {
         /* DVR endpoint may be unavailable on disconnect. */
