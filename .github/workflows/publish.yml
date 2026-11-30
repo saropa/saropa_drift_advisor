@@ -36,6 +36,17 @@ jobs:
             echo "::error::assets/web/style.css is out of sync with style.scss. Edit only style.scss, run 'npm run build:style', and commit style.css."
             exit 1
           fi
+      # bundle.js is the second generated web asset (esbuild of assets/web/*.ts).
+      # Rebuild and fail if the committed copy differs, so a .ts edit without
+      # `npm run build:js` cannot ship a stale viewer to pub.dev / jsDelivr.
+      - name: Build web bundle (TS → bundle.js)
+        run: npm run build:js
+      - name: Verify web bundle in sync
+        run: |
+          if [ -n "$(git status --porcelain assets/web/bundle.js)" ]; then
+            echo "::error::assets/web/bundle.js is out of sync with assets/web/*.ts. Run 'npm run build:js' and commit bundle.js."
+            exit 1
+          fi
 
       - name: Install dependencies
         run: flutter pub get

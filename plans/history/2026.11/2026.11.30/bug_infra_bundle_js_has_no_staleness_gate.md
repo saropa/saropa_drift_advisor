@@ -1,6 +1,8 @@
 # BUG: `assets/web/bundle.js` is a committed generated artifact with no staleness gate anywhere
 
-**Status: Open**
+**Status: Fixed**
+
+Resolution: pre-commit Gate 5 (`scripts/check_web_build_freshness.py`, manifest hash) already existed and the pre-commit claims below are outdated. The missing gates were added: `check_bundle_js_sync()`/`ensure_web_bundle_sync()` in `scripts/modules/web_assets.py` (wired into `scripts/modules/pipeline.py`), a build + verify step in `.github/workflows/publish.yml`, and the esbuild options extracted to `esbuild.options.mjs` (shared by build and gate).
 
 Created: 2026-09-02
 Component: CLI (build/publish pipeline)

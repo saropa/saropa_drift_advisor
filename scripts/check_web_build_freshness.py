@@ -79,7 +79,7 @@ ARTIFACTS = (
 
 # Non-source files that nonetheless determine the generated output: change the
 # bundler config and bundle.js changes with no source edit at all.
-EXTRA_BUILD_INPUTS = ("esbuild.config.mjs",)
+EXTRA_BUILD_INPUTS = ("esbuild.config.mjs", "esbuild.options.mjs")
 
 # package.json churns constantly for reasons unrelated to the web build, so only
 # the build script *commands* are hashed, not the whole file.

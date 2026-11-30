@@ -4,7 +4,8 @@
     "assets/web/style.css": "fb5dc535240fe11dba810cace208e6cde2a9f133eb306b02af07b75e80bb8e5d"
   },
   "buildInputs": {
-    "esbuild.config.mjs": "bd62c59742b03114f42058d6e2989d73a28ed5f80c3434604dc09a38eb4e6488",
+    "esbuild.config.mjs": "19eac5f8d6e503a723965527e98089e85702e7ac4d17f071844ba012b25a2dad",
+    "esbuild.options.mjs": "b7886e49d1c011a27263b2f95855e6728dc4fb440d4a7d6bdc8cc1b9b7d9083b",
     "package.json#scripts.build": "89fecbcae4f1f59c700116f73c8b94525292751b6f434c4c7d5cf57dffc62bc9",
     "package.json#scripts.build:js": "42b4ee7a38dbb33309692b66df24d4132e4c05f31b88c0c6318da6ae5d7291e9",
     "package.json#scripts.build:style": "02eb7d1765365379be0fef14ee3ee06998150f394a02a471431eac88bd177ca5"

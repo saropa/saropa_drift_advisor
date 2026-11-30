@@ -1,20 +1,9 @@
 import * as esbuild from 'esbuild';
+// Options live in esbuild.options.mjs so the publish-time staleness gate
+// (scripts/modules/web_assets.py) builds with exactly the same settings.
+import { options } from './esbuild.options.mjs';
 
 const watch = process.argv.includes('--watch');
-
-/** @type {import('esbuild').BuildOptions} */
-const options = {
-  entryPoints: ['assets/web/index.js'],
-  outfile: 'assets/web/bundle.js',
-  bundle: true,
-  format: 'iife',
-  target: 'es2020',
-  // No minify or sourcemap — matches the current plain-JS setup.
-  // Developers read bundle.js directly during debugging.
-  minify: false,
-  sourcemap: false,
-  logLevel: 'info',
-};
 
 if (watch) {
   const ctx = await esbuild.context(options);
