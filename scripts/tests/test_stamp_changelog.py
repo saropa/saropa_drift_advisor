@@ -17,7 +17,14 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from modules.checks_version import _stamp_changelog, _update_changelog_version
+from modules.checks_version import (
+    _SAROPA_COM_SLUG,
+    _mirror_to_extension_changelog,
+    _saropa_com_anchor,
+    _saropa_com_link,
+    _stamp_changelog,
+    _update_changelog_version,
+)
 
 
 def _make_config(changelog_path: str = "CHANGELOG.md") -> SimpleNamespace:
@@ -177,6 +184,81 @@ class TestUpdateChangelogVersion(unittest.TestCase):
             or ("mode" in (c[1] or {}) and "w" in c[1]["mode"])
         ]
         self.assertEqual(len(write_calls), 1, "File should be written exactly once")
+
+
+def _written_text(m: MagicMock) -> str:
+    """Join everything written through a mock_open handle (helper for new tests)."""
+    return "".join(c[0][0] for c in m().write.call_args_list)
+
+
+class TestSaropaComLink(unittest.TestCase):
+    """Stamping must emit the saropa.com backlink after the [log] link."""
+
+    _LOG = "[log](https://github.com/saropa/saropa_drift_advisor/blob/v4.5.1/CHANGELOG.md)"
+    _SAROPA = "[saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-5-1)"
+
+    def test_anchor_format_dots_to_hyphens(self) -> None:
+        """4.5.1 -> v4-5-1 (dots become hyphens, v prefix)."""
+        self.assertEqual(_saropa_com_anchor("4.5.1"), "v4-5-1")
+        self.assertEqual(_saropa_com_anchor("10.0.12"), "v10-0-12")
+
+    def test_link_contains_package_slug(self) -> None:
+        """The generated URL must carry the real package slug, not just the constant.
+
+        Pins the literal "saropa-drift-advisor" so an accidental edit of
+        _SAROPA_COM_SLUG (which would break every backlink) fails here.
+        """
+        self.assertEqual(_SAROPA_COM_SLUG, "saropa-drift-advisor")
+        self.assertIn("/developers/saropa-drift-advisor/", _saropa_com_link("4.5.1"))
+
+    def test_mirror_writes_extension_changelog_when_present(self) -> None:
+        """Root changelog content is copied verbatim to extension/CHANGELOG.md.
+
+        Guards the identical-changelogs invariant; also checks the mirror is
+        skipped when the extension file does not exist.
+        """
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "CHANGELOG.md"
+            ext = Path(d) / "extension" / "CHANGELOG.md"
+            # No extension file yet: nothing is created.
+            self.assertTrue(_mirror_to_extension_changelog(str(root), "x\n"))
+            self.assertFalse(ext.exists())
+            ext.parent.mkdir()
+            ext.write_text("old", encoding="utf-8")
+            self.assertTrue(_mirror_to_extension_changelog(str(root), "new\n"))
+            self.assertEqual(ext.read_text(encoding="utf-8"), "new\n")
+
+    @patch("modules.checks_version.ok")
+    def test_stamp_appends_saropa_link(self, mock_ok: MagicMock) -> None:
+        """A [log]-only summary line gains ' · [saropa.com](...)' when stamped."""
+        config = _make_config("/fake/CHANGELOG.md")
+        src = f"# Changelog\n\n## [Unreleased]\n\nSummary. {self._LOG}\n\n- item\n"
+        m = mock_open(read_data=src)
+        with patch("builtins.open", m):
+            self.assertTrue(_stamp_changelog("4.5.1", config))
+        self.assertIn(f"{self._LOG} · {self._SAROPA}", _written_text(m))
+
+    @patch("modules.checks_version.ok")
+    def test_stamp_with_both_links_is_noop(self, mock_ok: MagicMock) -> None:
+        """An already two-link, stamped section must not be rewritten."""
+        config = _make_config("/fake/CHANGELOG.md")
+        src = f"# Changelog\n\n## [4.5.1]\n\nSummary. {self._LOG} · {self._SAROPA}\n"
+        m = mock_open(read_data=src)
+        with patch("builtins.open", m):
+            self.assertTrue(_stamp_changelog("4.5.1", config))
+        self.assertEqual(m().write.call_count, 0, "File should not be written")
+
+    @patch("modules.checks_version.fix")
+    def test_rename_repoints_saropa_anchor(self, mock_fix: MagicMock) -> None:
+        """Renaming 4.5.1 -> 4.5.2 must update the saropa.com anchor too."""
+        config = _make_config("/fake/CHANGELOG.md")
+        src = f"# Changelog\n\n## [4.5.1]\n\nSummary. {self._LOG} · {self._SAROPA}\n"
+        m = mock_open(read_data=src)
+        with patch("builtins.open", m):
+            self.assertTrue(_update_changelog_version("4.5.1", "4.5.2", config))
+        self.assertIn("changelog/#v4-5-2)", _written_text(m))
+        self.assertNotIn("#v4-5-1", _written_text(m))
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ browse source on
   Format follows Keep a Changelog; versions use SemVer. Omit dates in `## [x.y.z]` headers (pub.dev shows publish dates). Project links and archive location are in the intro below.
 
   Each release (and [Unreleased]) opens with one plain-language line for humans—user-facing only, casual wording—then end it with:
-  `[log](https://github.com/saropa/saropa_drift_advisor/blob/vX.Y.Z/CHANGELOG.md)` substituting X.Y.Z.
+  `[log](https://github.com/saropa/saropa_drift_advisor/blob/vX.Y.Z/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#vX-Y-Z)` substituting X.Y.Z (dots become hyphens in the anchor).
 
   **Audience separation** — User-facing sections (Added, Fixed, Changed, Improved) describe impact, not implementation. Infrastructure, build tooling, code refactoring, publish pipeline, SDK/linter/formatter changes, and internal test additions go inside a collapsed `### Internal` block at the bottom of each release. Users skip it; contributors expand it.
 
@@ -48,6 +48,8 @@ browse source on
   - **Decision-making narrative** — one clause of reasoning is fine; a paragraph is not.
 
 -->
+
+Full release history: <https://saropa.com/developers/saropa-drift-advisor/changelog/>
 
 ---
 
@@ -62,12 +64,22 @@ Saropa Drift now connects to Saropa Capture again, and recognizes Saropa Transla
 ### Added
 
 - **Saropa Translate in the suite findings.** Findings that Saropa Translate leaves for the other Saropa tools are labeled with its name, and their action buttons can open Translate.
+- **Rating prompt** — after the second successful use of the database viewer or browser open, a one-time prompt offers to rate the extension on the VS Code Marketplace or Open VSX. The prompt can be deferred or permanently dismissed.
+- **Every release entry links to its saropa.com changelog page.** A "Full release history" header line and per-release `[saropa.com]` links added to both changelogs and the archive, so every mirror (pub.dev, GitHub, VS Code Marketplace) points readers at the canonical saropa.com page. The publish tooling (`_stamp_changelog`, `_update_changelog_version`) now writes and maintains the saropa.com link automatically and mirrors the result to `extension/CHANGELOG.md`.
+
+### Changed
+
+- **Package and extension homepages now point to saropa.com/developers/.** `pubspec.yaml` homepage updated from `https://saropa.com` to `https://saropa.com/developers/`; `extension/package.json` homepage updated from the GitHub readme to the same URL. `repository:` and `issue_tracker:` are unchanged.
+
+### Internal
+
+- **Publish tooling mirrors changelog to extension automatically.** `_stamp_changelog` and `_update_changelog_version` now write `extension/CHANGELOG.md` after updating the main changelog, preventing the two files from drifting apart.
 
 ---
 
 ## [4.5.1]
 
-Safer handling of unusual characters in exports, pasted data, search and generated rollback code, one fewer stray warning in projects that don't use Drift, and a behind-the-scenes cleanup. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.5.0/CHANGELOG.md)
+Safer handling of unusual characters in exports, pasted data, search and generated rollback code, one fewer stray warning in projects that don't use Drift, and a behind-the-scenes cleanup. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.5.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-5-1)
 
 ### Changed
 
@@ -103,7 +115,7 @@ Safer handling of unusual characters in exports, pasted data, search and generat
 
 ## [4.4.1]
 
-Anomaly scans are now vastly faster, auth-protected servers work seamlessly with discovery probes, and you can globally suppress diagnostics by column name. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.4.1/CHANGELOG.md)
+Anomaly scans are now vastly faster, auth-protected servers work seamlessly with discovery probes, and you can globally suppress diagnostics by column name. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.4.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-4-1)
 
 ### Added
 
@@ -132,7 +144,7 @@ Anomaly scans are now vastly faster, auth-protected servers work seamlessly with
 
 ## [4.4.0]
 
-A SQL box now lives in the sidebar, so quick queries no longer need the full notebook panel. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.4.0/CHANGELOG.md)
+A SQL box now lives in the sidebar, so quick queries no longer need the full notebook panel. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.4.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-4-0)
 
 ### Added
 
@@ -156,7 +168,7 @@ A SQL box now lives in the sidebar, so quick queries no longer need the full not
 
 ## [4.3.2]
 
-Extension no longer opens every Dart file as a live document during source lookups, and server switches no longer fork duplicate poll chains. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.3.2/CHANGELOG.md)
+Extension no longer opens every Dart file as a live document during source lookups, and server switches no longer fork duplicate poll chains. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.3.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-3-2)
 
 ### Fixed
 
@@ -187,7 +199,7 @@ Extension no longer opens every Dart file as a live document during source looku
 
 ## [4.3.1]
 
-Fixed a crash where large projects could make the extension run out of memory and get killed by VS Code. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.3.1/CHANGELOG.md)
+Fixed a crash where large projects could make the extension run out of memory and get killed by VS Code. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.3.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-3-1)
 
 ### Fixed
 
@@ -197,7 +209,7 @@ Fixed a crash where large projects could make the extension run out of memory an
 
 ## [4.3.0]
 
-The `ignore` directive for n-plus-one warnings now works even when the diagnostic points at the caller, not the table file. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.3.0/CHANGELOG.md)
+The `ignore` directive for n-plus-one warnings now works even when the diagnostic points at the caller, not the table file. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.3.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-3-0)
 
 ### Changed
 
@@ -285,7 +297,7 @@ The `ignore` directive for n-plus-one warnings now works even when the diagnosti
 
 ## [4.2.5]
 
-Error messages now tell you whether the problem was your SQL or a bug in the server itself. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.5/CHANGELOG.md)
+Error messages now tell you whether the problem was your SQL or a bug in the server itself. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.5/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-2-5)
 
 ### Added
 
@@ -301,7 +313,7 @@ Error messages now tell you whether the problem was your SQL or a bug in the ser
 
 ## [4.2.4]
 
-Exported reports no longer count the schema browser's own lookups as app queries, and each export now records which extension and server version produced it. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.4/CHANGELOG.md)
+Exported reports no longer count the schema browser's own lookups as app queries, and each export now records which extension and server version produced it. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.4/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-2-4)
 
 ### Fixed
 
@@ -330,7 +342,7 @@ Exported reports no longer count the schema browser's own lookups as app queries
 
 ## [4.2.3]
 
-New schema diagnostics warn about missing schema snapshots and catch version mismatches before they cause silent black screens. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.3/CHANGELOG.md)
+New schema diagnostics warn about missing schema snapshots and catch version mismatches before they cause silent black screens. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.3/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-2-3)
 
 ### Added
 
@@ -361,7 +373,7 @@ New schema diagnostics warn about missing schema snapshots and catch version mis
 
 ## [4.2.2]
 
-Servers can now suppress specific anomalies before they hit the response, and outlier detection stops crying wolf on size, duration, and measurement columns. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.2/CHANGELOG.md)
+Servers can now suppress specific anomalies before they hit the response, and outlier detection stops crying wolf on size, duration, and measurement columns. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-2-2)
 
 ### Added
 
@@ -378,7 +390,7 @@ Servers can now suppress specific anomalies before they hit the response, and ou
 
 ## [4.2.1]
 
-A new Heartbeat screen shows your database's pulse live — tables glow as they are read and written — and other Saropa Suite tools can now pull a small daily digest from Drift Advisor for a consolidated Suite report. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.1/CHANGELOG.md)
+A new Heartbeat screen shows your database's pulse live — tables glow as they are read and written — and other Saropa Suite tools can now pull a small daily digest from Drift Advisor for a consolidated Suite report. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-2-1)
 
 ### Added
 
@@ -419,7 +431,7 @@ A new Heartbeat screen shows your database's pulse live — tables glow as they 
 
 ## [4.2.0]
 
-One switch now turns ALL monitoring off: a power button in the Database sidebar (plus a card in Drift Tools and two commands) instantly stops query recording, background sweeps, diagnostics, and file badges on both the extension and the in-app debug server — and turns them all back on without any restart. Booleans now render as `true`/`false` instead of `0`/`1`, interactive SQL errors now suggest the right column name, and the web viewer's left icon bar is a touch roomier with softly tinted icons. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.0/CHANGELOG.md)
+One switch now turns ALL monitoring off: a power button in the Database sidebar (plus a card in Drift Tools and two commands) instantly stops query recording, background sweeps, diagnostics, and file badges on both the extension and the in-app debug server — and turns them all back on without any restart. Booleans now render as `true`/`false` instead of `0`/`1`, interactive SQL errors now suggest the right column name, and the web viewer's left icon bar is a touch roomier with softly tinted icons. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.2.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-2-0)
 
 ### Added
 
@@ -449,7 +461,7 @@ One switch now turns ALL monitoring off: a power button in the Database sidebar 
 
 ## [4.1.17]
 
-The snapshot, branch, and data-breakpoint sweeps no longer pull raw image/attachment BLOB bytes, so they can't crash a connected app that stores them — and timeline auto-capture now ships off by default, with a one-time prompt offering to turn it on. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.17/CHANGELOG.md)
+The snapshot, branch, and data-breakpoint sweeps no longer pull raw image/attachment BLOB bytes, so they can't crash a connected app that stores them — and timeline auto-capture now ships off by default, with a one-time prompt offering to turn it on. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.17/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-1-17)
 
 ### Fixed
 
@@ -467,7 +479,7 @@ The snapshot, branch, and data-breakpoint sweeps no longer pull raw image/attach
 
 ## [4.1.16]
 
-Row-count file badges now render on every Drift table file — including large tables — and no longer spam the extension-host log. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.16/CHANGELOG.md)
+Row-count file badges now render on every Drift table file — including large tables — and no longer spam the extension-host log. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.16/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-1-16)
 
 ### Fixed
 
@@ -481,7 +493,7 @@ Row-count file badges now render on every Drift table file — including large t
 
 ## [4.1.15]
 
-The "Drift debug server detected" toast no longer keeps re-popping on a flaky wireless-debugging connection. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.15/CHANGELOG.md)
+The "Drift debug server detected" toast no longer keeps re-popping on a flaky wireless-debugging connection. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.15/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-1-15)
 
 ### Fixed
 
@@ -512,7 +524,7 @@ The "Code vs database" schema view no longer reports false drift for DateTime co
 
 ## [4.1.13]
 
-The timeline auto-capture no longer freezes your app's launch when the extension is connected in debug. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.13/CHANGELOG.md)
+The timeline auto-capture no longer freezes your app's launch when the extension is connected in debug. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.13/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-1-13)
 
 ### Fixed
 

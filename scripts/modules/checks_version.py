@@ -309,6 +309,102 @@ def _changelog_has_version(version: str, content: str) -> bool:
     return bool(pattern.search(content))
 
 
+# Slug of this package's page on saropa.com; hardcoded because the changelog
+# format documents it as a fixed value.
+_SAROPA_COM_SLUG = "saropa-drift-advisor"
+
+# Matches the existing per-release GitHub link, e.g.
+# ``[log](https://github.com/.../blob/v4.5.1/CHANGELOG.md)``.
+_LOG_LINK_RE = re.compile(r'\[log\]\([^)]*\)')
+
+# Matches an already-present saropa.com backlink (with its leading separator)
+# so it can be re-pointed at a different version instead of duplicated.
+# NOTE: matches `/changelog/#anchor` only (main changelog). Archive links use
+# `/changelog/N.x/#anchor` and are NOT processed by _ensure_saropa_link — if
+# that changes, widen the pattern to allow an optional `N.x/` path segment.
+_SAROPA_LINK_RE = re.compile(
+    r' · \[saropa\.com\]\(https://saropa\.com/developers/'
+    + re.escape(_SAROPA_COM_SLUG)
+    + r'/changelog/#[^)]*\)'
+)
+
+
+def _saropa_com_anchor(version: str) -> str:
+    """Return the saropa.com anchor for *version*: dots become hyphens, ``v`` prefix.
+
+    Added with the per-release saropa.com backlink: 4.5.1 -> ``v4-5-1``.
+    """
+    return "v" + version.replace(".", "-")
+
+
+def _saropa_com_link(version: str) -> str:
+    """Return the ``[saropa.com](...)`` markdown link for *version*."""
+    return (
+        f"[saropa.com](https://saropa.com/developers/{_SAROPA_COM_SLUG}"
+        f"/changelog/#{_saropa_com_anchor(version)})"
+    )
+
+
+def _ensure_saropa_link(content: str, version: str) -> str:
+    """Make the ``## [version]`` section's ``[log]`` line carry the saropa.com link.
+
+    Added because each release line now has two links
+    (``[log](...) · [saropa.com](...)``). Within the section for *version*,
+    the first line containing a ``[log](...)`` link gets the saropa.com link
+    appended when missing, or re-pointed at *version* when present but stale
+    (e.g. after a version bump). Sections without a ``[log]`` link are left
+    untouched so changelogs that do not use the format are unaffected.
+    """
+    head = re.search(rf'^## \[{re.escape(version)}\][^\n]*\n', content, re.MULTILINE)
+    if not head:
+        return content
+    nxt = re.search(r'^## \[', content[head.end():], re.MULTILINE)
+    end = head.end() + nxt.start() if nxt else len(content)
+    section = content[head.end():end]
+
+    log_match = _LOG_LINK_RE.search(section)
+    if not log_match:
+        return content
+    # Only the line holding the [log] link is rewritten.
+    line_end = section.find('\n', log_match.end())
+    if line_end == -1:
+        line_end = len(section)
+    line = section[log_match.start():line_end]
+
+    new_link = f" · {_saropa_com_link(version)}"
+    if _SAROPA_LINK_RE.search(line):
+        # Stale or current saropa.com link: re-point it (idempotent when current).
+        new_line = _SAROPA_LINK_RE.sub(lambda _m: new_link, line, count=1)
+    else:
+        # No saropa.com link yet: append right after the [log] link.
+        log_len = log_match.end() - log_match.start()
+        new_line = line[:log_len] + new_link + line[log_len:]
+
+    section = section[:log_match.start()] + new_line + section[line_end:]
+    return content[:head.end()] + section + content[end:]
+
+
+def _mirror_to_extension_changelog(changelog_path: str, content: str) -> bool:
+    """Write *content* to ``extension/CHANGELOG.md`` next to *changelog_path*.
+
+    The extension ships its own copy of the changelog and the two files must
+    stay byte-identical; writing both from the same string in the same step
+    prevents drift between the root and extension copies. Only mirrors when
+    the extension file already exists, so layouts (and unit tests using fake
+    paths) without one are unaffected. Returns False only on a write error.
+    """
+    ext_path = os.path.join(os.path.dirname(changelog_path), "extension", "CHANGELOG.md")
+    if not os.path.isfile(ext_path):
+        return True
+    try:
+        with open(ext_path, "w", encoding="utf-8") as f:
+            f.write(content)
+    except OSError:
+        fail("Could not write extension/CHANGELOG.md")
+        return False
+    return True
+
+
 def _update_changelog_version(
     old_version: str,
     new_version: str,
@@ -331,21 +427,31 @@ def _update_changelog_version(
     new_heading = f'## [{new_version}]'
 
     if old_heading not in content:
-        # No heading to update — might be [Unreleased] which will be stamped later
-        return True
+        # No heading to update — might be [Unreleased] which will be stamped later.
+        # Still mirror: a previous run may have renamed the main file but failed
+        # on the extension copy.
+        return _mirror_to_extension_changelog(changelog_path, content)
 
     if new_heading in content:
         # New version heading already exists (possibly as "## [x.y.z] - Unreleased").
         # Renaming old_heading would create a duplicate — skip.
+        # Still mirror in case a prior run wrote the main file but not the copy.
         ok(f"CHANGELOG: [{new_version}] already present, keeping [{old_version}] as-is")
-        return True
+        return _mirror_to_extension_changelog(changelog_path, content)
 
     updated = content.replace(old_heading, new_heading, 1)
+    # Re-point the section's saropa.com backlink at the new version so the
+    # anchor does not keep the old version after the heading rename.
+    updated = _ensure_saropa_link(updated, new_version)
     try:
         with open(changelog_path, "w", encoding="utf-8") as f:
             f.write(updated)
     except OSError:
         fail("Could not write CHANGELOG.md")
+        return False
+
+    # Keep extension/CHANGELOG.md identical to the root file after the rename.
+    if not _mirror_to_extension_changelog(changelog_path, updated):
         return False
 
     fix(f"CHANGELOG: [{old_version}] -> [{new_version}]")
@@ -435,12 +541,19 @@ def _stamp_changelog(
     # Clean up triple+ blank lines
     updated = re.sub(r'\n{3,}', '\n\n', updated)
 
+    # Ensure the stamped release's [log] line also carries the saropa.com
+    # backlink (new two-link format). Idempotent, so a second stamp of the
+    # same version still hits the no-op check below.
+    updated = _ensure_saropa_link(updated, version)
+
     # Skip write when content is unchanged — avoids dirtying the working
     # tree on a second call with the same version (e.g. extension target
     # after Dart already committed the stamped changelog).
     if updated == content:
         ok(f"CHANGELOG already up-to-date for [{version}]")
-        return True
+        # Still mirror: a previous run may have written the main file but
+        # failed on the extension copy, so the mirror needs a second chance.
+        return _mirror_to_extension_changelog(changelog_path, updated)
 
     try:
         with open(changelog_path, "w", encoding="utf-8") as f:
@@ -449,7 +562,9 @@ def _stamp_changelog(
         fail("Could not write CHANGELOG.md")
         return False
 
-    return True
+    # Main write succeeded: copy the same content to extension/CHANGELOG.md so
+    # the two changelogs stay identical after stamping.
+    return _mirror_to_extension_changelog(changelog_path, updated)
 
 
 # ── Tag Availability ──────────────────────────────────────

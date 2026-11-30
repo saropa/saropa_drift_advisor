@@ -4,7 +4,7 @@ description: Debug-only HTTP server that exposes SQLite/Drift table data as JSON
 
 version: 4.5.1
 
-homepage: https://saropa.com
+homepage: https://saropa.com/developers/
 
 repository: https://github.com/saropa/saropa_drift_advisor
 
