@@ -13786,8 +13786,7 @@
       ],
       identTypes: [`""-qq`],
       identChars: { rest: "$" },
-      // TODO: named params $foo currently conflict with $$-quoted strings
-      paramTypes: { positional: true, numbered: ["$"], quoted: ["$"] },
+      paramTypes: { positional: true, numbered: ["$"], quoted: ["$"], named: ["$"] },
       operators: [
         // Arithmetic:
         "//",
@@ -13811,6 +13810,12 @@
         "->>",
         // key-value separator:
         ":",
+        // List:
+        "&&",
+        "<->",
+        "<=>",
+        "<@",
+        "@>",
         // Named function params:
         ":=",
         "=>",
@@ -20384,7 +20389,14 @@
         "<<",
         ">>",
         "||",
-        "::"
+        "::",
+        // Pattern matching
+        "~~",
+        "~~*",
+        "!~~",
+        "!~~*",
+        // Posix regex
+        "!~"
       ]
     },
     formatOptions: {
@@ -21150,7 +21162,24 @@
       identTypes: ["``"],
       identChars: { allowFirstCharNumber: true },
       variableTypes: [{ quote: "{}", prefixes: ["$"], requirePrefix: true }],
-      operators: ["%", "~", "^", "|", "&", "<=>", "==", "!", "||", "->"],
+      operators: [
+        "%",
+        "~",
+        "^",
+        "|",
+        "&",
+        "<=>",
+        "==",
+        "!",
+        "||",
+        "->",
+        // Bitwise
+        "<<",
+        ">>",
+        ">>>",
+        // Named function params
+        "=>"
+      ],
       postProcess: postProcess5
     },
     formatOptions: {
@@ -22867,6 +22896,8 @@
       // https://trino.io/docs/current/language/reserved.html
       identTypes: ['""-qq'],
       paramTypes: { positional: true },
+      // https://trino.io/docs/current/language/types.html#integer
+      underscoresInNumbers: true,
       operators: [
         "%",
         "->",
@@ -23664,7 +23695,8 @@
         "&=",
         "^=",
         "::",
-        ":"
+        ":",
+        "||"
       ],
       propertyAccessOperators: [".."]
       // TODO: Support for money constants
@@ -25971,7 +26003,10 @@ If possible, please select a more specific dialect (like sqlite, postgresql, etc
           type: TokenType.RESERVED_KEYWORD,
           regex: reservedWord(cfg.reservedKeywords, cfg.identChars),
           text: toCanonical
-        }
+        },
+        // Match strings before parameters,
+        // this will ensure we match $foo$...$foo$ strings before $foo parameters.
+        { type: TokenType.STRING, regex: string(cfg.stringTypes) }
       ]);
     }
     // These rules can also be cached as they only depend on
@@ -25983,7 +26018,6 @@ If possible, please select a more specific dialect (like sqlite, postgresql, etc
           type: TokenType.VARIABLE,
           regex: cfg.variableTypes ? variable(cfg.variableTypes) : void 0
         },
-        { type: TokenType.STRING, regex: string(cfg.stringTypes) },
         {
           type: TokenType.IDENTIFIER,
           regex: identifier(cfg.identChars)

@@ -358,7 +358,12 @@ _STEP_EXIT_CODES = {
     "Dart SDK": ExitCode.PREREQUISITE_FAILED,
     "Flutter SDK": ExitCode.PREREQUISITE_FAILED,
     "Publish workflow": ExitCode.PREREQUISITE_FAILED,
+    # Web asset steps run during Dart analysis; a failed install is a
+    # dependency problem, the rest are quality gates.
+    "npm ci": ExitCode.DEPENDENCY_FAILED,
     "Web assets sync": ExitCode.QUALITY_FAILED,
+    "Web bundle sync": ExitCode.QUALITY_FAILED,
+    "Web build manifest": ExitCode.QUALITY_FAILED,
     "Server constants version": ExitCode.QUALITY_FAILED,
     "API doc version": ExitCode.QUALITY_FAILED,
     "Dart format": ExitCode.QUALITY_FAILED,

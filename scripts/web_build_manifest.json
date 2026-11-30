@@ -1,6 +1,6 @@
 {
   "artifacts": {
-    "assets/web/bundle.js": "390a969cb467b78e1e6d508ffb00a534965335295dad16da4f1faf871a2b9f11",
+    "assets/web/bundle.js": "5e5e66d82181b9ea06402cab440274aa462308cc0eb915120956d24f2e603aac",
     "assets/web/style.css": "fb5dc535240fe11dba810cace208e6cde2a9f133eb306b02af07b75e80bb8e5d"
   },
   "buildInputs": {

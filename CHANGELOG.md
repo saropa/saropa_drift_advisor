@@ -52,6 +52,18 @@ Full release history: <https://saropa.com/developers/saropa-drift-advisor/change
 
 ---
 
+## [4.6.2] - Unreleased
+
+Brings the 4.6 changes to pub.dev: 4.6.0 and 4.6.1 never reached it. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-6-2)
+
+### Fixed
+
+- **Web viewer bundle out of date.** The bundled web viewer now includes the current SQL formatter (15.10.0).
+
+### Internal
+
+- **Publish pipeline: stale web bundle.** The pipeline now installs npm dependencies from the lockfile and verifies the web bundle and its build manifest before any commit, tag, or push.
+
 ## [4.6.1]
 
 Build gate fixes and publish script improvements. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-6-1)

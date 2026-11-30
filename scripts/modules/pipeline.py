@@ -778,10 +778,26 @@ def run_dart_analysis(
     if not run_step("Tracked-ignored check", check_no_tracked_gitignored, results):
         return "", False
 
-    from modules.web_assets import ensure_web_assets_sync
-    heading("Dart \u00b7 Web assets sync")
-    if not run_step("Web assets sync", ensure_web_assets_sync, results):
-        return "", False
+    # Generated web assets are verified here, in the analysis phase, so a stale
+    # one is caught before any commit, tag, or push. --resume skips this phase,
+    # but its checkpoint is only written after analysis has passed.
+    from modules.web_assets import (
+        ensure_web_assets_sync,
+        ensure_web_bundle_sync,
+        ensure_web_manifest_fresh,
+        install_web_dependencies,
+    )
+    # Order matters: npm ci first (stale node_modules would pass the sync
+    # checks), manifest last (it records the artifacts the checks verified).
+    for name, fn in [
+        ("npm ci", install_web_dependencies),
+        ("Web assets sync", ensure_web_assets_sync),
+        ("Web bundle sync", ensure_web_bundle_sync),
+        ("Web build manifest", ensure_web_manifest_fresh),
+    ]:
+        heading(f"Dart \u00b7 {name}")
+        if not run_step(name, fn, results):
+            return "", False
 
     heading("Dart \u00b7 Server constants version")
     if not run_step("Server constants version", ensure_server_constants_version_sync, results):

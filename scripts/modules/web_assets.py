@@ -10,6 +10,7 @@ web .ts modules) are edited, not the compiled artifacts.
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 
 from modules.constants import REPO_ROOT
@@ -21,6 +22,25 @@ ASSETS_WEB = os.path.join(REPO_ROOT, "assets", "web")
 STYLE_SCSS = os.path.join(ASSETS_WEB, "style.scss")
 STYLE_CSS = os.path.join(ASSETS_WEB, "style.css")
 BUNDLE_JS = os.path.join(ASSETS_WEB, "bundle.js")
+
+
+def install_web_dependencies() -> bool:
+    """Run ``npm ci`` so node_modules matches package-lock.json exactly.
+
+    Must run before the web sync checks: they build with whatever is installed,
+    so a stale node_modules (e.g. after a dependency bump was pulled) reproduces
+    the stale committed bundle and passes locally, then fails in CI, which
+    always installs from the lockfile. That kept 4.6.0 and 4.6.1 off pub.dev.
+    """
+    info("Running: npm ci")
+    r = run(["npm", "ci"], cwd=REPO_ROOT)
+    if r.returncode != 0:
+        fail("npm ci failed")
+        if r.stderr:
+            info(r.stderr.strip())
+        return False
+    ok("npm dependencies match package-lock.json")
+    return True
 
 
 def build_web_assets() -> bool:
@@ -184,3 +204,28 @@ def ensure_web_bundle_sync() -> bool:
     if not build_bundle_js():
         return False
     return check_bundle_js_sync()
+
+
+def ensure_web_manifest_fresh() -> bool:
+    """Ensure scripts/web_build_manifest.json matches the (verified) web assets.
+
+    An automatic rebuild above changes an artifact without updating the
+    manifest, and the pre-commit freshness gate would then reject the release
+    commit. Call only after both sync checks pass: that is what makes
+    ``--force`` (skip the mtime heuristic) safe, because the artifacts have
+    just been compared byte for byte against a fresh build.
+    """
+    script = os.path.join(REPO_ROOT, "scripts", "check_web_build_freshness.py")
+    # Verify first so an already-current manifest is never rewritten.
+    if run([sys.executable, script], cwd=REPO_ROOT).returncode == 0:
+        ok("Web build manifest current")
+        return True
+    info("Refreshing web build manifest...")
+    r = run([sys.executable, script, "--update", "--force"], cwd=REPO_ROOT)
+    if r.returncode != 0:
+        fail("Could not refresh scripts/web_build_manifest.json")
+        if r.stderr:
+            info(r.stderr.strip())
+        return False
+    ok("Web build manifest refreshed")
+    return True
