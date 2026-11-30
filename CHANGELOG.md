@@ -73,6 +73,8 @@ Saropa Drift now connects to Saropa Capture again, and recognizes Saropa Transla
 
 ### Internal
 
+- **`verify-nls` gate no longer passes vacuously with zero locale bundles.** The gate checked key parity only across bundles found on disk, so a lone `package.nls.json` with no locale files reported OK. It now asserts the ten expected locales and fails when any `package.nls.<locale>.json` is missing.
+- **`.pubignore` excludes `/l10n/` from the pub.dev package.** Host translation bundles and provenance metadata were shipping to pub.dev despite being extension-only. The anchored `/l10n/` pattern keeps `assets/web/l10n/` included.
 - **Publish tooling mirrors changelog to extension automatically.** `_stamp_changelog` and `_update_changelog_version` now write `extension/CHANGELOG.md` after updating the main changelog, preventing the two files from drifting apart.
 - **Server answers CORS preflight requests.** When `corsOrigin` is set, `OPTIONS` now returns `204` with `Allow-Methods`, `Allow-Headers`, `Max-Age` and `Vary: Origin`, so cross-origin POST endpoints work.
 - **Host discovery manifest removed on deactivation.** `~/.saropa_drift_advisor/server.json` is now removed via an awaited `deactivate()` task, so it no longer survives VS Code shutdown and points agents at a dead port.

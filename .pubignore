@@ -40,3 +40,10 @@ package-lock.json
 /reports/
 /scripts/
 /tool/
+
+# VS Code extension host translation bundles (l10n/bundle.l10n.*.json) and
+# translation pipeline provenance metadata (l10n/provenance/*.json). These are
+# extension-only and not needed by Dart package consumers. The anchored /l10n/
+# pattern keeps assets/web/l10n/ (web UI strings served by the debug server)
+# in the published package.
+/l10n/

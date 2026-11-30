@@ -50,6 +50,17 @@ if (!nlsFiles.includes('package.nls.json')) {
 
 const problems = [];
 
+// Locales the project ships on other surfaces. Without this assertion the
+// gate passed vacuously when no locale bundles existed: it only compared
+// files found on disk, so a lone package.nls.json had nothing to disagree with.
+const expectedLocales = ['de', 'es', 'fr', 'it', 'ja', 'ko', 'pt-br', 'ru', 'zh-cn', 'zh-tw'];
+for (const loc of expectedLocales) {
+  // A missing bundle is a parity failure: the manifest would fall back to English for that locale.
+  if (!nlsFiles.includes(`package.nls.${loc}.json`)) {
+    problems.push(`package.nls.${loc}.json: MISSING locale bundle`);
+  }
+}
+
 for (const file of nlsFiles) {
   const bundle = JSON.parse(readFileSync(join(extDir, file), 'utf8'));
   const keys = new Set(Object.keys(bundle));
