@@ -164,7 +164,14 @@ final class Router {
     final bool authenticated =
         !_ctx.authConfigured || _auth.isAuthenticated(request);
 
-    if (!authenticated && !isHealthPath) {
+    // A CORS preflight carries no credentials by design, so it must bypass
+    // the auth gate or browsers could never reach an authenticated server.
+    // Only exempt when corsOrigin is configured; otherwise OPTIONS stays 404.
+    final bool isPreflight =
+        request.method == ServerConstants.methodOptions &&
+        _ctx.corsOrigin != null;
+
+    if (!authenticated && !isHealthPath && !isPreflight) {
       await _auth.sendUnauthorized(res);
 
       return;
@@ -196,6 +203,17 @@ final class Router {
     );
     if (driftClient == ServerConstants.clientVscode) {
       _ctx.markExtensionSeen();
+    }
+
+    // CORS preflight: answered after the rate limiter (so it cannot be used
+    // to flood) but before route matching, which is method-gated and would
+    // otherwise 404 the OPTIONS request and block every cross-origin POST.
+    if (isPreflight) {
+      _ctx.setPreflightHeaders(res);
+      res.statusCode = HttpStatus.noContent;
+      await res.close();
+
+      return;
     }
 
     // Favicon: return 204 so the browser stops requesting /favicon.ico.
@@ -1399,8 +1417,10 @@ final class Router {
   Future<int> getGeneration() => _generation.getCurrentGeneration();
 
   /// Returns performance data for VM service RPC getPerformance.
-  Future<Map<String, dynamic>> getPerformanceData() =>
-      _performance.getPerformanceData();
+  Future<Map<String, dynamic>> getPerformanceData({int? slowThresholdMs}) =>
+      slowThresholdMs == null
+      ? _performance.getPerformanceData()
+      : _performance.getPerformanceData(slowThresholdMs: slowThresholdMs);
 
   /// Clears performance timings for VM service RPC clearPerformance.
   void clearPerformance() => _performance.clearPerformance();

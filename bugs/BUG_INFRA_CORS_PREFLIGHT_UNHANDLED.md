@@ -1,6 +1,6 @@
 # BUG: No `OPTIONS` handler — configuring `corsOrigin` cannot make any POST endpoint work cross-origin
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Server
@@ -161,7 +161,7 @@ added. The router's method gating means an `OPTIONS` request matches nothing.
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+Router answers OPTIONS with 204 + preflight headers when corsOrigin is set (bypasses auth, after rate limiter); setCors adds Vary: Origin; constants in ServerConstants; tests added in test/handler_integration_test.dart.
 
 ---
 

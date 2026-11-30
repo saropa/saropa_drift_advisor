@@ -65,6 +65,17 @@ abstract final class ServerConstants {
   static const String methodPost = 'POST';
   static const String methodDelete = 'DELETE';
   static const String methodPut = 'PUT';
+
+  /// CORS preflight method; answered centrally by the router.
+  static const String methodOptions = 'OPTIONS';
+
+  /// Preflight response header values (single source of truth).
+  static const String corsAllowMethods = 'GET, POST, PUT, DELETE, OPTIONS';
+  static const String corsAllowHeaders =
+      'Content-Type, Authorization, X-Drift-Client';
+
+  /// Seconds a browser may cache a preflight result.
+  static const String corsMaxAgeSeconds = '600';
   static const String pathApiHealth = '/api/health';
   static const String pathApiHealthAlt = 'api/health';
 

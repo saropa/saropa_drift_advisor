@@ -819,7 +819,30 @@ final class ServerContext {
 
     if (origin != null) {
       response.headers.set('Access-Control-Allow-Origin', origin);
+      // Vary: Origin so an intermediary cache cannot serve one origin's
+      // allowed response to a different origin.
+      response.headers.set('Vary', 'Origin');
     }
+  }
+
+  /// Writes the CORS preflight headers (adds Allow-Methods/Headers/Max-Age
+  /// on top of [setCors]). No-op when no corsOrigin is configured, which
+  /// preserves the secure default of no CORS at all.
+  void setPreflightHeaders(HttpResponse response) {
+    if (corsOrigin == null) return;
+    setCors(response);
+    response.headers.set(
+      'Access-Control-Allow-Methods',
+      ServerConstants.corsAllowMethods,
+    );
+    response.headers.set(
+      'Access-Control-Allow-Headers',
+      ServerConstants.corsAllowHeaders,
+    );
+    response.headers.set(
+      'Access-Control-Max-Age',
+      ServerConstants.corsMaxAgeSeconds,
+    );
   }
 
   /// Sets Content-Type to JSON and CORS. Used by all

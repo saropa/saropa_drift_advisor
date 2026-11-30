@@ -1612,6 +1612,59 @@ void main() {
       }
     });
 
+    // Regression: OPTIONS preflight used to fall through to 404, blocking
+    // every cross-origin POST even with corsOrigin set.
+    test('answers OPTIONS preflight with 204 + CORS headers', () async {
+      await startServer(corsOrigin: 'http://localhost:3000');
+
+      final client = HttpClient();
+      try {
+        final req = await client.open(
+          'OPTIONS',
+          'localhost',
+          port!,
+          '/api/sql',
+        );
+        final resp = await req.close();
+        expect(resp.statusCode, 204);
+        expect(
+          resp.headers.value('Access-Control-Allow-Origin'),
+          'http://localhost:3000',
+        );
+        expect(
+          resp.headers.value('Access-Control-Allow-Methods'),
+          contains('POST'),
+        );
+        expect(
+          resp.headers.value('Access-Control-Allow-Headers'),
+          contains('Content-Type'),
+        );
+        expect(resp.headers.value('Access-Control-Max-Age'), isNotNull);
+        expect(resp.headers.value('Vary'), 'Origin');
+      } finally {
+        client.close();
+      }
+    });
+
+    test('OPTIONS stays 404 when corsOrigin is not configured', () async {
+      await startServer();
+
+      final client = HttpClient();
+      try {
+        final req = await client.open(
+          'OPTIONS',
+          'localhost',
+          port!,
+          '/api/sql',
+        );
+        final resp = await req.close();
+        expect(resp.statusCode, 404);
+        expect(resp.headers.value('Access-Control-Allow-Origin'), isNull);
+      } finally {
+        client.close();
+      }
+    });
+
     test('omits CORS header when not configured', () async {
       await startServer();
 
