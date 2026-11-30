@@ -166,6 +166,13 @@ export class ServerManager {
       if (servers.length === 1) {
         this._setActive(servers[0]);
       } else if (servers.length > 1) {
+        // Bugfix: clear the dead server BEFORE prompting. Discovery already
+        // removed its port and will not fire again for a steady list, so if the
+        // user dismisses the QuickPick the stale active server would otherwise
+        // stay forever (status bar and serverConnected claiming a live
+        // connection while every API call hits a closed port).
+        this._setActive(undefined);
+        this._log?.('Active server lost — choose a replacement or stay disconnected');
         void this.selectServer();
       } else {
         this._setActive(undefined);

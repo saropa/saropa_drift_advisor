@@ -96,6 +96,17 @@ describe('ServerManager', () => {
     assert.strictEqual(manager.activeServer?.port, 8643);
   });
 
+  it('should clear dead active server when 2+ remain (QuickPick dismissal must not leave it stale)', () => {
+    (discovery as any)._onDidChangeServers.fire([makeServer(8642)]);
+    assert.strictEqual(manager.activeServer?.port, 8642);
+
+    // 8642 dies while 8643 and 8644 remain. The prompt is fire-and-forget, so
+    // the dead server must already be cleared synchronously; a dismissed
+    // QuickPick then leaves an honest "disconnected" state.
+    (discovery as any)._onDidChangeServers.fire([makeServer(8643), makeServer(8644)]);
+    assert.strictEqual(manager.activeServer, undefined);
+  });
+
   it('should persist known ports to workspace state', () => {
     const servers = [makeServer(8642), makeServer(8643)];
     (discovery as any)._onDidChangeServers.fire(servers);

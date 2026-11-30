@@ -1,6 +1,6 @@
 # BUG: ServerManager keeps a dead server active when the replacement QuickPick is dismissed, leaving the client pointed at a port that is gone
 
-**Status: Open**
+**Status: Fixed**
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -279,3 +279,13 @@ channel records the decision.
 - Data risk: none — reads and writes both simply fail to connect.
 - Frequency: every time the active server dies with 2+ alternatives and the user
   dismisses the prompt.
+
+---
+
+## Finish Report (2026-11-30)
+
+Defect: `ServerManager._onServersChanged` left the dead server as `_activeServer` when the active server died and 2+ alternatives remained, because the prompt was fire-and-forget. Dismissing the QuickPick left the client pointed at a removed port, and no later discovery event corrected it.
+
+Change: `extension/src/server-manager.ts` now calls `_setActive(undefined)` and logs a line before `void this.selectServer()` in the 2+ branch. A dismissed prompt therefore leaves an honest disconnected state, and a picked server still becomes active.
+
+Tests: added 'should clear dead active server when 2+ remain' in `extension/src/test/server-manager.test.ts`. Ran `mocha out/test/server-manager.test.js`; the repo mocha config runs the whole suite, 3403 passing, 0 failing.
