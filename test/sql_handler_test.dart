@@ -8,20 +8,25 @@ import 'package:saropa_drift_advisor/src/server/sql_handler.dart';
 
 void main() {
   /// Creates a [SqlHandler] backed by a minimal [ServerContext].
-  SqlHandler makeHandler() {
-    // The ServerContext needs a query callback but explainSqlResult
-    // takes its own query parameter, so this stub is unused.
-    final ctx = ServerContext(query: (_) async => []);
+  ///
+  /// [internal] backs ServerContext.internalQuery, which index-metadata probes
+  /// must use (not the instrumented caller query). Default simulates a host
+  /// SQLite without table-valued PRAGMAs so the per-table fallback runs.
+  SqlHandler makeHandler([
+    Future<List<Map<String, dynamic>>> Function(String sql)? internal,
+  ]) {
+    final ctx = ServerContext(query: internal ?? (_) async => []);
     return SqlHandler(ctx);
   }
 
   group('explainSqlResult', () {
     test('returns indexes map keyed by tables in the explain plan', () async {
-      final handler = makeHandler();
-
       // Mock query: EXPLAIN returns SCAN TABLE orders; PRAGMA queries
       // return one index on user_id.
       Future<List<Map<String, dynamic>>> mockQuery(String sql) async {
+        // Simulate SQLite without pragma_* table-valued functions so the
+        // per-table fallback path is exercised.
+        if (sql.contains('pragma_index_list')) throw StateError('unsupported');
         if (sql.startsWith('EXPLAIN QUERY PLAN')) {
           return [
             <String, dynamic>{
@@ -51,6 +56,7 @@ void main() {
         return [];
       }
 
+      final handler = makeHandler(mockQuery);
       final result = await handler.explainSqlResult(
         mockQuery,
         'SELECT * FROM orders',
@@ -70,9 +76,10 @@ void main() {
     });
 
     test('returns empty index list when table has no indexes', () async {
-      final handler = makeHandler();
-
       Future<List<Map<String, dynamic>>> mockQuery(String sql) async {
+        // Simulate SQLite without pragma_* table-valued functions so the
+        // per-table fallback path is exercised.
+        if (sql.contains('pragma_index_list')) throw StateError('unsupported');
         if (sql.startsWith('EXPLAIN QUERY PLAN')) {
           return [
             <String, dynamic>{
@@ -88,6 +95,7 @@ void main() {
         return [];
       }
 
+      final handler = makeHandler(mockQuery);
       final result = await handler.explainSqlResult(
         mockQuery,
         'SELECT * FROM logs',
@@ -99,9 +107,10 @@ void main() {
     });
 
     test('returns indexes for multiple tables in a join', () async {
-      final handler = makeHandler();
-
       Future<List<Map<String, dynamic>>> mockQuery(String sql) async {
+        // Simulate SQLite without pragma_* table-valued functions so the
+        // per-table fallback path is exercised.
+        if (sql.contains('pragma_index_list')) throw StateError('unsupported');
         if (sql.startsWith('EXPLAIN QUERY PLAN')) {
           return [
             <String, dynamic>{
@@ -137,6 +146,7 @@ void main() {
         return [];
       }
 
+      final handler = makeHandler(mockQuery);
       final result = await handler.explainSqlResult(
         mockQuery,
         'SELECT * FROM users JOIN orders ON users.id = orders.user_id',
@@ -148,6 +158,40 @@ void main() {
       expect(indexes, contains('orders'));
       expect(indexes['users'], isEmpty);
       expect((indexes['orders'] as List<dynamic>), hasLength(1));
+    });
+
+    test('batches index metadata into one internal query', () async {
+      final seen = <String>[];
+      Future<List<Map<String, dynamic>>> internal(String sql) async {
+        seen.add(sql);
+        return [
+          <String, dynamic>{
+            'tbl': 'orders',
+            'idx': 'idx_a',
+            'uniq': 1,
+            'col': 'user_id',
+          },
+          <String, dynamic>{
+            'tbl': 'orders',
+            'idx': 'idx_a',
+            'uniq': 1,
+            'col': 'created',
+          },
+        ];
+      }
+
+      final handler = makeHandler(internal);
+      final result = await handler.explainSqlResult(
+        (sql) async => [
+          <String, dynamic>{'detail': 'SCAN TABLE orders'},
+        ],
+        'SELECT * FROM orders',
+      );
+      // Exactly one metadata round-trip, no per-index PRAGMAs.
+      expect(seen, hasLength(1));
+      final idx = ((result['indexes'] as Map)['orders'] as List).single as Map;
+      expect(idx['columns'], ['user_id', 'created']);
+      expect(idx['unique'], isTrue);
     });
 
     test('returns error for empty SQL', () async {

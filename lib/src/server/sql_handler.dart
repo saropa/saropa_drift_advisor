@@ -193,37 +193,10 @@ final class SqlHandler {
         }
       }
 
-      // Fetch index info for each referenced table so
-      // the frontend can show applied vs missing indexes.
-      final indexes = <String, List<Map<String, dynamic>>>{};
-      for (final tableName in tableNames) {
-        final idxRows = ServerUtils.normalizeRows(
-          await query(
-            'PRAGMA index_list(${ServerUtils.quoteIdent(tableName)})',
-          ),
-        );
-        final tableIndexes = <Map<String, dynamic>>[];
-        for (final idx in idxRows) {
-          final idxName = idx['name']?.toString();
-          final unique = idx['unique'];
-          if (idxName == null) continue;
-          final infoRows = ServerUtils.normalizeRows(
-            await query(
-              'PRAGMA index_info(${ServerUtils.quoteIdent(idxName)})',
-            ),
-          );
-          final columns = infoRows
-              .map((r) => r['name']?.toString() ?? '')
-              .where((c) => c.isNotEmpty)
-              .toList();
-          tableIndexes.add(<String, dynamic>{
-            'name': idxName,
-            'columns': columns,
-            'unique': unique is int && unique > 0,
-          });
-        }
-        indexes[tableName] = tableIndexes;
-      }
+      // Fetch index info for each referenced table so the frontend can show
+      // applied vs missing indexes. See _loadIndexesForTables for why this
+      // goes through internalQuery with a timeout and a single round-trip.
+      final indexes = await _loadIndexesForTables(tableNames);
 
       return <String, dynamic>{
         ServerConstants.jsonKeyRows: rows,
@@ -240,6 +213,102 @@ final class SqlHandler {
     }
   }
 
+  /// Collects index metadata (name, columns, unique) for [tableNames].
+  ///
+  /// Bug fixed: this used to issue PRAGMA index_list per table plus
+  /// PRAGMA index_info per index, serially, on the instrumented user path with
+  /// no timeout. That was an N+1 sweep, could wedge the connection, and filled
+  /// the query-timing ring with the advisor's own probes. Now: one
+  /// table-valued-pragma query, routed through [ServerContext.internalQuery]
+  /// (timings stamped internal) and bounded by the statement timeout. Hosts
+  /// whose SQLite predates table-valued PRAGMA functions (< 3.16) fall back to
+  /// the per-table loop, still internal and still timed out.
+  Future<Map<String, List<Map<String, dynamic>>>> _loadIndexesForTables(
+    Set<String> tableNames,
+  ) async {
+    // Seed every referenced table so unknown/aliased names still appear with
+    // an empty list, matching the previous per-table behavior.
+    final indexes = <String, List<Map<String, dynamic>>>{
+      for (final t in tableNames) t: <Map<String, dynamic>>[],
+    };
+    if (tableNames.isEmpty) return indexes;
+
+    try {
+      final inList = tableNames
+          .map((t) => "'${t.replaceAll("'", "''")}'")
+          .join(', ');
+      // LEFT JOIN on index_info keeps expression indexes (no named columns).
+      final sql =
+          'SELECT m.name AS tbl, il.name AS idx, il."unique" AS uniq, '
+          'ii.name AS col '
+          'FROM sqlite_master m '
+          'JOIN pragma_index_list(m.name) il '
+          'LEFT JOIN pragma_index_info(il.name) ii '
+          "WHERE m.type = 'table' AND m.name IN ($inList) "
+          'ORDER BY m.name, il.seq, ii.seqno';
+      final rows = ServerUtils.normalizeRows(
+        await _ctx.internalQuery(sql).timeout(_ctx.sqlStatementTimeout),
+      );
+      // Group rows by (table, index), preserving column order.
+      final byKey = <String, Map<String, dynamic>>{};
+      for (final r in rows) {
+        final tbl = r['tbl']?.toString();
+        final idx = r['idx']?.toString();
+        if (tbl == null || idx == null) continue;
+        final entry = byKey.putIfAbsent('$tbl $idx', () {
+          final created = <String, dynamic>{
+            'name': idx,
+            'columns': <String>[],
+            'unique': r['uniq'] is int && (r['uniq'] as int) > 0,
+          };
+          indexes.putIfAbsent(tbl, () => <Map<String, dynamic>>[]).add(created);
+          return created;
+        });
+        final col = r['col']?.toString() ?? '';
+        if (col.isNotEmpty) (entry['columns'] as List<String>).add(col);
+      }
+      return indexes;
+    } on TimeoutException {
+      // A timeout is a real hang signal; let the caller report it.
+      rethrow;
+    } on Object {
+      // Older SQLite without pragma_* table-valued functions: fall through.
+    }
+
+    for (final tableName in tableNames) {
+      final idxRows = ServerUtils.normalizeRows(
+        await _ctx
+            .internalQuery(
+              'PRAGMA index_list(${ServerUtils.quoteIdent(tableName)})',
+            )
+            .timeout(_ctx.sqlStatementTimeout),
+      );
+      final tableIndexes = <Map<String, dynamic>>[];
+      for (final idx in idxRows) {
+        final idxName = idx['name']?.toString();
+        final unique = idx['unique'];
+        if (idxName == null) continue;
+        final infoRows = ServerUtils.normalizeRows(
+          await _ctx
+              .internalQuery(
+                'PRAGMA index_info(${ServerUtils.quoteIdent(idxName)})',
+              )
+              .timeout(_ctx.sqlStatementTimeout),
+        );
+        tableIndexes.add(<String, dynamic>{
+          'name': idxName,
+          'columns': infoRows
+              .map((r) => r['name']?.toString() ?? '')
+              .where((c) => c.isNotEmpty)
+              .toList(),
+          'unique': unique is int && unique > 0,
+        });
+      }
+      indexes[tableName] = tableIndexes;
+    }
+    return indexes;
+  }
+
   /// Handles POST /api/sql/explain: body {"sql": "SELECT ..."}.
   /// Prepends EXPLAIN QUERY PLAN; returns {"rows": [...], "sql": "...",
   /// "indexes": {tableName: [{name, columns, unique}]}}.
@@ -251,9 +320,10 @@ final class SqlHandler {
     if (body == null) {
       return;
     }
-    // Explain plans never feed into perf analysis, so the isInternal flag
-    // on the body is intentionally ignored here — the explain query runs
-    // through the normal instrumented path regardless.
+    // The isInternal flag on the body is ignored: the EXPLAIN itself runs on
+    // the instrumented user path, but the index-metadata probes it triggers
+    // always run through internalQuery (see _loadIndexesForTables) so they
+    // never count as user workload.
     final res = request.response;
     final result = await explainSqlResult(query, body.sql);
     await _ctx.writeJsonResponse(
