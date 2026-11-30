@@ -12,6 +12,7 @@ import { ServerManager } from './server-manager';
 import { hasFlutterOrDartDebugSession, tryAdbForwardAndRetry } from './android-forward';
 import { AdbForwardSupervisor } from './adb-forward-supervisor';
 import { removeHostManifest, writeHostManifest } from './host-discovery-manifest';
+import { registerDeactivationTask } from './deactivation-tasks';
 import { isDriftUiConnected } from './connection-ui-state';
 import { workspaceUsesDrift } from './diagnostics/dart-file-parser';
 import { getLogVerbosity, shouldLogConnectionLine } from './log-verbosity';
@@ -207,6 +208,13 @@ export function bootstrapExtension(
   );
   // Remove the host manifest on deactivation so it does not outlive the session
   // and point an agent at a server that is no longer forwarded.
+  // BUG fix: dispose() is synchronous, so the async unlink started there was
+  // abandoned when the extension host tore down and the manifest survived.
+  // The awaited path is the deactivate() task below; the dispose stays as a
+  // best-effort fallback (removal is idempotent: a missing file is a no-op).
+  registerDeactivationTask(() =>
+    removeHostManifest({ log: (msg) => gatedConnectionLog.appendLine(msg) }),
+  );
   context.subscriptions.push({
     dispose: () => {
       void removeHostManifest({ log: (msg) => gatedConnectionLog.appendLine(msg) });
