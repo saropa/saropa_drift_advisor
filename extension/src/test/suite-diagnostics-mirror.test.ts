@@ -11,6 +11,7 @@ import * as sinon from 'sinon';
 import { commands, messageMock, resetMocks, Uri, workspace, writtenFiles } from './vscode-mock';
 import {
   registerDiagnosticsMirror,
+  stampDiagnosticsCommit,
   toCanonicalEnvelope,
   writeAdvisorDiagnosticsMirror,
 } from '../suite/diagnostics-mirror';
@@ -77,6 +78,24 @@ describe('Suite diagnostics mirror', () => {
   it('toCanonicalEnvelope yields an empty diagnostics array when issues is absent', () => {
     const out = toCanonicalEnvelope({ schemaVersion: 1, producer: { name: 'x', version: '1' } });
     assert.deepStrictEqual(out.diagnostics, []);
+  });
+
+  // Regression: commitSha was stamped only at the envelope root, so siblings'
+  // `diagnostics.find((d) => d.commitSha)` lookup always returned undefined.
+  it('stampDiagnosticsCommit stamps every diagnostic and keeps an existing sha', () => {
+    const out = stampDiagnosticsCommit(
+      { schemaVersion: 1, diagnostics: [{ id: 'a' }, { id: 'b', commitSha: 'own' }, 'raw'] },
+      'abc1234',
+    );
+    assert.deepStrictEqual(out.diagnostics, [
+      { id: 'a', commitSha: 'abc1234' },
+      { id: 'b', commitSha: 'own' },
+      'raw',
+    ]);
+    // Mirrors Log Capture's predicate rather than Advisor's lenient backfill.
+    const found = (out.diagnostics as Array<{ commitSha?: string }>)
+      .find((d) => typeof d === 'object' && d.commitSha)?.commitSha;
+    assert.strictEqual(found, 'abc1234');
   });
 
   it('returns false and writes nothing when there is no workspace folder', async () => {

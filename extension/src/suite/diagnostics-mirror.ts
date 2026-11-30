@@ -75,9 +75,13 @@ export async function writeAdvisorDiagnosticsMirror(
   // git state (it runs inside the app), so the extension adds it here. Best-
   // effort: when the commit can't be resolved, the field is simply absent.
   const commitSha = await resolveWorkspaceCommit();
+  // The envelope-level key is kept for Advisor's own reader and scripts; the
+  // PER-DIAGNOSTIC key is what Log Capture / Lints read (the canonical schema
+  // defines commitSha on Diagnostic, not the envelope, and their parsers drop
+  // unknown root keys), so it is stamped on every entry too.
   const stamped = commitSha === undefined
     ? canonical
-    : { ...canonical, commitSha };
+    : { ...stampDiagnosticsCommit(canonical, commitSha), commitSha };
 
   const dirUri = vscode.Uri.joinPath(folder.uri, ...MIRROR_DIR.split('/'));
   const fileUri = vscode.Uri.joinPath(dirUri, MIRROR_FILE);
@@ -121,6 +125,28 @@ export function toCanonicalEnvelope(
   // strict parser recognizes (no duplicated source of truth on disk).
   const { issues: _legacyIssues, ...rest } = envelope;
   return { ...rest, diagnostics };
+}
+
+/**
+ * Sets `commitSha` on each diagnostic that does not already carry one.
+ *
+ * Why: siblings resolve "which commit was this captured at" via
+ * `diagnostics.find((d) => d.commitSha)`; a root-only stamp is invisible to
+ * them. An entry's own pre-existing commitSha wins (never overwritten).
+ */
+export function stampDiagnosticsCommit(
+  envelope: Record<string, unknown>,
+  commitSha: string,
+): Record<string, unknown> {
+  const diagnostics = Array.isArray(envelope.diagnostics) ? envelope.diagnostics : [];
+  return {
+    ...envelope,
+    diagnostics: diagnostics.map((d) => {
+      if (typeof d !== 'object' || d === null) return d;
+      const e = d as Record<string, unknown>;
+      return { ...e, commitSha: e.commitSha ?? commitSha };
+    }),
+  };
 }
 
 /**

@@ -1,6 +1,6 @@
 # BUG: Diagnostics mirror stamps `commitSha` only at envelope level, so both siblings read it as absent
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Extension
@@ -214,7 +214,7 @@ Placement, not resolution. `extension/src/suite/diagnostics-mirror.ts:70-72` spr
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+Added `stampDiagnosticsCommit` in `extension/src/suite/diagnostics-mirror.ts`; commitSha now stamped on every diagnostic (existing per-entry value kept) plus the envelope root. Regression test in `suite-diagnostics-mirror.test.ts`.
 
 Suggested shape:
 
