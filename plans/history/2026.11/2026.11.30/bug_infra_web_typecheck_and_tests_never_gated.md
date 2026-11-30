@@ -1,6 +1,6 @@
 # BUG: `typecheck:web` and the 13 web-viewer test suites run in no gate
 
-**Status: Open**
+**Status: Fixed** — web typecheck + tests added to CI (`web` job), husky Gate 9, and publish.py (`scripts/modules/web_build.py`).
 
 Created: 2026-09-02
 Component: CLI (build/test pipeline)

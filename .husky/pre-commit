@@ -221,3 +221,21 @@ if has_staged '\.(md|py|dart|ts|tsx|yml|yaml|json)$'; then
 else
   echo "No text files staged — skipping dangling bug-reference check"
 fi
+
+# ── Gate 9: Web viewer type-check + node:test suites ──
+# Only runs when web viewer sources or tests are staged. typecheck:web and
+# test:web were previously wired into no gate, so viewer type errors and
+# broken regression tests committed and shipped silently.
+if has_staged '^assets/web/.*\.(ts|js|mjs)$' || has_staged '^tsconfig\.web\.json$'; then
+  echo "Running web viewer type-check and tests..."
+  { npm run typecheck:web && npm run test:web; } || {
+    echo ""
+    echo "Web viewer type-check or tests failed!"
+    echo "   Re-run:  npm run typecheck:web   and   npm run test:web"
+    echo ""
+    exit 1
+  }
+  echo "Web viewer checks passed"
+else
+  echo "No web viewer sources staged - skipping web typecheck/tests"
+fi

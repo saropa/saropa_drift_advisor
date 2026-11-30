@@ -48,3 +48,25 @@ jobs:
 
       - name: Test
         run: flutter test
+
+  # Web viewer gates: the viewer under assets/web/ is a separate Node toolchain
+  # that no other job exercises. Without this job, viewer type errors and failing
+  # node:test suites merge green.
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck web viewer
+        run: npm run typecheck:web
+
+      - name: Test web viewer
+        run: npm run test:web

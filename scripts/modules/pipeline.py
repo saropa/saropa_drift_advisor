@@ -392,6 +392,15 @@ def _run_ext_build_and_validate(
     if not run_step("Compile", step_compile, results):
         return "", False, None
 
+    # Web viewer gates (typecheck:web and test:web were never run by any
+    # gate). Type-check always; tests honor --skip-tests like the extension suite.
+    from modules.web_build import step_web_typecheck, step_web_tests
+    if not run_step("Web typecheck", step_web_typecheck, results):
+        return "", False, None
+    if not getattr(args, "skip_tests", False):
+        if not run_step("Web tests", step_web_tests, results):
+            return "", False, None
+
     if getattr(args, "skip_tests", False):
         heading("Step 10 \u00b7 Tests (skipped)")
     else:
