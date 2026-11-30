@@ -73,6 +73,7 @@ Saropa Drift now connects to Saropa Capture again, and recognizes Saropa Transla
 ### Internal
 
 - Suppress `avoid_platform_specific_imports` on server-only `dart:io` imports, and `prefer_utc_for_storage` and `avoid_string_substring` where provably safe.
+- Suppress `require_isolate_for_heavy`, `avoid_cache_stampede`, and `avoid_high_cyclomatic_complexity` false positives in `analytics_handler.dart` — server-side code with no UI thread and no cache.
 - **Publish tooling strips legacy `[log]` GitHub links.** `_ensure_saropa_link` now removes the old per-release `[log](github.com/…)` link and its `·` separator, leaving only the standalone `[saropa.com](…)` backlink. All historical release summaries in both changelogs updated to match.
 - **`verify-nls` gate no longer passes vacuously with zero locale bundles.** The gate checked key parity only across bundles found on disk, so a lone `package.nls.json` with no locale files reported OK. It now asserts the ten expected locales and fails when any `package.nls.<locale>.json` is missing.
 - **`.pubignore` excludes `/l10n/` from the pub.dev package.** Host translation bundles and provenance metadata were shipping to pub.dev despite being extension-only. The anchored `/l10n/` pattern keeps `assets/web/l10n/` included.

@@ -62,6 +62,7 @@ final class AnalyticsHandler {
     try {
       final result = await IndexAnalyzer.getIndexSuggestionsList(query);
       _ctx.setJsonHeaders(res);
+      // ignore: require_isolate_for_heavy — server-side handler, no UI thread; small response map so encode cost is negligible
       res.write(jsonEncode(result));
     } on Object catch (error, stack) {
       _ctx.logError(error, stack);
@@ -117,6 +118,7 @@ final class AnalyticsHandler {
     } else {
       _ctx.setJsonHeaders(res);
     }
+    // ignore: require_isolate_for_heavy — server-side handler, no UI thread; small response map so encode cost is negligible
     res.write(jsonEncode(result));
     await res.close();
   }
@@ -156,6 +158,7 @@ final class AnalyticsHandler {
     } else {
       _ctx.setJsonHeaders(res);
     }
+    // ignore: require_isolate_for_heavy — server-side handler, no UI thread; small response map so encode cost is negligible
     res.write(jsonEncode(result));
     await res.close();
   }
@@ -204,6 +207,7 @@ final class AnalyticsHandler {
     } else {
       _ctx.setJsonHeaders(res);
     }
+    // ignore: require_isolate_for_heavy — server-side handler, no UI thread; small response map so encode cost is negligible
     res.write(jsonEncode(result));
     await res.close();
   }
@@ -221,6 +225,7 @@ final class AnalyticsHandler {
   /// parameter). Exposed here purely so tests can force the `truncated`
   /// propagation into the issues envelope deterministically instead of
   /// waiting out the real 60-second production default.
+  // ignore: avoid_cache_stampede, avoid_high_cyclomatic_complexity — no cache; fresh computation per request, and sequential source merges already use extracted helpers
   Future<Map<String, dynamic>> getIssuesList(
     DriftDebugQuery query, {
     String? sources,
@@ -580,6 +585,7 @@ final class AnalyticsHandler {
         );
       } else {
         _ctx.setJsonHeaders(res);
+        // ignore: require_isolate_for_heavy — server-side handler, no UI thread; small response map so encode cost is negligible
         res.write(jsonEncode(result));
       }
     } on Object catch (error, stack) {
