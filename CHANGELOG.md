@@ -103,6 +103,7 @@ Saropa Drift now connects to Saropa Capture again, and recognizes Saropa Transla
 - **Webview message handler rejections surfaced.** Health, Anomalies, Index Suggestions and Perf Baseline panels now show an error toast on handler failure instead of silently dropping the promise rejection.
 - **Web viewer gated in CI, pre-commit and publish.** `typecheck:web` and `test:web` now run in the GitHub Actions workflow, the husky pre-commit hook (Gate 9) and the publish pipeline.
 - **API doc endpoint parity check.** New `scripts/check_api_doc_endpoint_parity.py` fails when a routed `/api/...` path is missing from `doc/API.md`.
+- **Dependency bumps.** Extension: sql-formatter, `@types/node`, `@types/vscode`, lint-staged. Root: sql-formatter, axe-core, sass.
 
 ---
 
