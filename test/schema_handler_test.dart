@@ -84,9 +84,15 @@ void main() {
     // getDiagramData
     // -------------------------------------------------------
     group('getDiagramData', () {
+      // Shared handler built from a default context; tests that need a
+      // custom context (e.g. manifest relationships) build their own.
+      late SchemaHandler handler;
+
+      setUp(() {
+        handler = SchemaHandler(createTestContext());
+      });
+
       test('returns tables with columns and PK booleans', () async {
-        final ctx = createTestContext();
-        final handler = SchemaHandler(ctx);
         final query = mockQueryWithTables(
           tableColumns: {
             'users': [
@@ -118,8 +124,6 @@ void main() {
       });
 
       test('returns foreign key relationships', () async {
-        final ctx = createTestContext();
-        final handler = SchemaHandler(ctx);
         final query = mockQueryWithTables(
           tableColumns: {
             'orders': [
@@ -149,8 +153,6 @@ void main() {
       });
 
       test('table with no FKs returns empty foreignKeys', () async {
-        final ctx = createTestContext();
-        final handler = SchemaHandler(ctx);
         final query = mockQueryWithTables(
           tableColumns: {
             'items': [
@@ -172,8 +174,6 @@ void main() {
           // contacts (owner) + contact_points + connections share
           // contactSaropaUUID and declare no SQLite FK — so foreignKeys is empty
           // and the two child→owner links must come through as soft edges.
-          final ctx = createTestContext();
-          final handler = SchemaHandler(ctx);
           final query = mockQueryWithTables(
             tableColumns: {
               'contacts': [
@@ -209,8 +209,6 @@ void main() {
       test('declared FK is not duplicated as a soft edge', () async {
         // orders.user_id → users is a real FK; the noun_id inference would also
         // produce it, but it must be subtracted, leaving no soft edge.
-        final ctx = createTestContext();
-        final handler = SchemaHandler(ctx);
         final query = mockQueryWithTables(
           tableColumns: {
             'orders': [
@@ -235,7 +233,8 @@ void main() {
       });
 
       test('a manifest covering an inferred edge removes it from soft', () async {
-        final ctx = createTestContext(
+        // Custom context with declared relationships — overrides group handler.
+        final customCtx = createTestContext(
           declaredRelationships: () => const <DeclaredRelationship>[
             DeclaredRelationship(
               fromTable: 'contact_points',
@@ -245,7 +244,7 @@ void main() {
             ),
           ],
         );
-        final handler = SchemaHandler(ctx);
+        final customHandler = SchemaHandler(customCtx);
         final query = mockQueryWithTables(
           tableColumns: {
             'contacts': [
@@ -263,7 +262,7 @@ void main() {
           },
         );
 
-        final data = await handler.getDiagramData(query);
+        final data = await customHandler.getDiagramData(query);
         final soft = (data['softRelationships'] as List)
             .cast<Map<String, dynamic>>();
         // Only connections remains; the manifested contact_points edge is gone.
@@ -272,8 +271,6 @@ void main() {
       });
 
       test('empty database returns empty tables and foreignKeys', () async {
-        final ctx = createTestContext();
-        final handler = SchemaHandler(ctx);
         // No tables at all.
         final query = mockQueryWithTables(tableColumns: {});
 
@@ -287,8 +284,6 @@ void main() {
         'parses PRAGMA table_info with uppercase NAME/TYPE/PK keys',
         () async {
           // Some drivers return PRAGMA table_info with uppercase column names.
-          final ctx = createTestContext();
-          final handler = SchemaHandler(ctx);
           final query = (String sql) async {
             if (sql.contains("type IN ('table','view')") &&
                 sql.contains('ORDER BY name')) {
@@ -334,9 +329,6 @@ void main() {
       );
 
       test('FK query error is swallowed and tables still returned', () async {
-        final ctx = createTestContext();
-        final handler = SchemaHandler(ctx);
-
         // Custom query that throws on FK query but works for others.
         var callCount = 0;
         final query = (String sql) async {

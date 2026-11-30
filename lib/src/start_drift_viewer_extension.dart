@@ -27,6 +27,7 @@ Future<List<Map<String, dynamic>>> _runDriftQuery(Object db, String sql) async {
 
     return rows
         .map<Map<String, dynamic>>((dynamic row) {
+          // ignore: avoid_dynamic_calls_extended -- duck-typed Drift row.data; no compile-time drift dependency
           final dynamic data = row.data;
           if (data is! Map) {
             throw StateError(
@@ -68,12 +69,14 @@ Future<List<Map<String, dynamic>>> _runDriftQuery(Object db, String sql) async {
 Set<String>? _deriveDeclaredTableNames(Object db) {
   try {
     final dynamic driftDb = db;
+    // ignore: avoid_dynamic_calls_extended -- duck-typed allTables getter; no compile-time drift dependency
     final dynamic tables = driftDb.allTables;
     if (tables is! Iterable) {
       return null;
     }
     final names = <String>{};
     for (final dynamic table in tables) {
+      // ignore: avoid_dynamic_calls_extended -- duck-typed actualTableName; no compile-time drift dependency
       final dynamic name = table.actualTableName;
       if (name is String && name.isNotEmpty) {
         names.add(name);
@@ -124,6 +127,7 @@ void _logDeclaredSchemaSkip(Object error, StackTrace stack) {
 /// is set. Hard-mapping DateTime to TEXT regardless made every DateTime column read
 /// as a `code TEXT vs database INTEGER` divergence on the common default-storage app.
 String _declaredSqlType(dynamic column, {required bool storeDateTimeAsText}) {
+  // ignore: avoid_dynamic_calls_extended -- duck-typed column.type; no compile-time drift dependency
   final String t = column.type.toString().toLowerCase();
   // DateTime must be checked before the generic int branch: its default storage
   // is INTEGER, flipping to TEXT only when the database opts into text storage.
@@ -142,6 +146,7 @@ String _declaredSqlType(dynamic column, {required bool storeDateTimeAsText}) {
 /// `column.type` is absent — the per-table catch in [_deriveDeclaredSchema]
 /// handles that, so we don't swallow it here.
 String? _declaredDriftType(dynamic column) {
+  // ignore: avoid_dynamic_calls_extended -- duck-typed column.type; no compile-time drift dependency
   final String t = column.type.toString().toLowerCase();
   if (t.contains('datetime')) return 'dateTime';
   if (t.contains('bool')) return 'bool';
@@ -162,20 +167,25 @@ DeclaredTable _declaredTableFrom(
   required bool storeDateTimeAsText,
 }) {
   final pkNames = <String>{};
+  // ignore: avoid_dynamic_calls_extended -- duck-typed $primaryKey; no compile-time drift dependency
   final dynamic pkSet = table.$primaryKey;
   if (pkSet is Iterable) {
     for (final dynamic pc in pkSet) {
+      // ignore: avoid_dynamic_calls_extended -- duck-typed PK column name; no compile-time drift dependency
       final dynamic pn = pc.name;
       if (pn is String) pkNames.add(pn);
     }
   }
 
   final declaredCols = <DeclaredColumn>[];
+  // ignore: avoid_dynamic_calls_extended -- duck-typed $columns; no compile-time drift dependency
   final dynamic cols = table.$columns;
   if (cols is Iterable) {
     for (final dynamic c in cols) {
+      // ignore: avoid_dynamic_calls_extended -- duck-typed column name; no compile-time drift dependency
       final dynamic cn = c.name;
       if (cn is! String || cn.isEmpty) continue;
+      // ignore: avoid_dynamic_calls_extended -- duck-typed $nullable; no compile-time drift dependency
       final dynamic nullable = c.$nullable;
       declaredCols.add(
         DeclaredColumn(
@@ -212,6 +222,7 @@ DeclaredTable _declaredTableFrom(
 /// failure worth logging — and we return false rather than surfacing it.
 bool _readStoreDateTimeAsText(dynamic driftDb) {
   try {
+    // ignore: avoid_dynamic_calls_extended -- duck-typed options access; absent on non-Drift dbs
     final dynamic value = driftDb.options.storeDateTimeAsText;
     return value is bool ? value : false;
     // A missing `options`/`storeDateTimeAsText` getter is the EXPECTED path for a
@@ -229,6 +240,7 @@ bool _readStoreDateTimeAsText(dynamic driftDb) {
 int? _deriveDeclaredSchemaVersion(Object db) {
   try {
     final dynamic driftDb = db;
+    // ignore: avoid_dynamic_calls_extended -- duck-typed schemaVersion; no compile-time drift dependency
     final dynamic v = driftDb.schemaVersion;
     return v is int ? v : null;
     // Non-Drift objects lack schemaVersion; null is the correct fallback.
@@ -241,6 +253,7 @@ int? _deriveDeclaredSchemaVersion(Object db) {
 DeclaredSchema? _deriveDeclaredSchema(Object db) {
   try {
     final dynamic driftDb = db;
+    // ignore: avoid_dynamic_calls_extended -- duck-typed allTables getter; no compile-time drift dependency
     final dynamic tables = driftDb.allTables;
     if (tables is! Iterable) {
       return null;
@@ -251,6 +264,7 @@ DeclaredSchema? _deriveDeclaredSchema(Object db) {
     final result = <DeclaredTable>[];
     for (final dynamic table in tables) {
       try {
+        // ignore: avoid_dynamic_calls_extended -- duck-typed actualTableName; no compile-time drift dependency
         final dynamic name = table.actualTableName;
         if (name is! String || name.isEmpty) {
           continue;

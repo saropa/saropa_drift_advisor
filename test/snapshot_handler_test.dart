@@ -119,13 +119,17 @@ void main() {
       serverPort = DriftDebugServer.port;
     }
 
+    // Start a fresh server before each test; tearDown stops it.
+    setUp(() async {
+      await startServer();
+    });
+
     tearDown(() async {
       await DriftDebugServer.stop();
       serverPort = null;
     });
 
     test('GET /api/snapshot returns null when none captured', () async {
-      await startServer();
       final resp = await httpGet(serverPort!, '/api/snapshot');
 
       expect(resp.status, 200);
@@ -133,7 +137,6 @@ void main() {
     });
 
     test('POST /api/snapshot creates snapshot with metadata', () async {
-      await startServer();
       final resp = await httpPost(serverPort!, '/api/snapshot');
 
       expect(resp.status, 200);
@@ -145,7 +148,6 @@ void main() {
     });
 
     test('GET /api/snapshot returns metadata after capture', () async {
-      await startServer();
       // Create snapshot first.
       await httpPost(serverPort!, '/api/snapshot');
 
@@ -158,7 +160,6 @@ void main() {
     });
 
     test('DELETE /api/snapshot clears snapshot', () async {
-      await startServer();
       // Create then delete.
       await httpPost(serverPort!, '/api/snapshot');
       final delResp = await httpDelete(serverPort!, '/api/snapshot');
@@ -170,13 +171,11 @@ void main() {
     });
 
     test('compare returns 400 when no snapshot exists', () async {
-      await startServer();
       final resp = await httpGet(serverPort!, '/api/snapshot/compare');
       expect(resp.status, 400);
     });
 
     test('compare with identical data shows zero diffs', () async {
-      await startServer();
       // Create snapshot, then compare (data unchanged).
       await httpPost(serverPort!, '/api/snapshot');
       final resp = await httpGet(serverPort!, '/api/snapshot/compare');
@@ -191,7 +190,6 @@ void main() {
     });
 
     test('compare detects added rows', () async {
-      await startServer();
       // Capture snapshot with 2 rows.
       await httpPost(serverPort!, '/api/snapshot');
 
@@ -210,7 +208,6 @@ void main() {
     });
 
     test('compare detects removed rows', () async {
-      await startServer();
       // Capture snapshot with 2 rows.
       await httpPost(serverPort!, '/api/snapshot');
 
@@ -229,7 +226,6 @@ void main() {
     test(
       'detail=rows triggers row-level diff with PK-based comparison',
       () async {
-        await startServer();
         // Capture snapshot.
         await httpPost(serverPort!, '/api/snapshot');
 
@@ -271,7 +267,6 @@ void main() {
     );
 
     test('compare includes snapshotId and timestamps', () async {
-      await startServer();
       await httpPost(serverPort!, '/api/snapshot');
 
       final resp = await httpGet(serverPort!, '/api/snapshot/compare');

@@ -410,8 +410,12 @@ void main() {
 
   group('export endpoints', () {
     late Future<List<Map<String, dynamic>>> Function(String sql) mockQuery;
+    // Port assigned after server starts in setUp; used by every test.
+    late int serverPort;
 
-    setUp(() {
+    // Start a fresh server before each test so the mock query is wired up
+    // and the port is known. tearDown (below) stops it.
+    setUp(() async {
       mockQuery = (String sql) async {
         if (sql.contains('ORDER BY type, name')) {
           return [
@@ -468,6 +472,9 @@ void main() {
         }
         return <Map<String, dynamic>>[];
       };
+      // Server starts here; tearDown stops it after each test.
+      await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
+      serverPort = DriftDebugServer.port!;
     });
 
     tearDown(() async {
@@ -475,13 +482,9 @@ void main() {
     });
 
     test('GET /api/schema returns schema SQL without data', () async {
-      await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-      final port = DriftDebugServer.port;
-      expect(port, isNotNull);
-
       final client = HttpClient();
       try {
-        final req = await client.get('localhost', port!, '/api/schema');
+        final req = await client.get('localhost', serverPort, '/api/schema');
         final resp = await req.close();
         expect(resp.statusCode, HttpStatus.ok);
         final body = await resp.transform(utf8.decoder).join();
@@ -499,15 +502,11 @@ void main() {
     test(
       'GET /api/schema/diagram returns tables, columns, and foreign keys',
       () async {
-        await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-        final port = DriftDebugServer.port;
-        expect(port, isNotNull);
-
         final client = HttpClient();
         try {
           final req = await client.get(
             'localhost',
-            port!,
+            serverPort,
             '/api/schema/diagram',
           );
           final resp = await req.close();
@@ -542,15 +541,11 @@ void main() {
     test(
       'GET /api/schema/metadata returns tables with columns, types, pk, and rowCount',
       () async {
-        await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-        final port = DriftDebugServer.port;
-        expect(port, isNotNull);
-
         final client = HttpClient();
         try {
           final req = await client.get(
             'localhost',
-            port!,
+            serverPort,
             '/api/schema/metadata',
           );
           final resp = await req.close();
@@ -590,13 +585,9 @@ void main() {
     );
 
     test('GET /api/dump returns schema plus INSERT statements', () async {
-      await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-      final port = DriftDebugServer.port;
-      expect(port, isNotNull);
-
       final client = HttpClient();
       try {
-        final req = await client.get('localhost', port!, '/api/dump');
+        final req = await client.get('localhost', serverPort, '/api/dump');
         final resp = await req.close();
         expect(resp.statusCode, HttpStatus.ok);
         final body = await resp.transform(utf8.decoder).join();
@@ -613,15 +604,11 @@ void main() {
     test(
       'GET /api/table/<name> with limit and offset returns JSON array',
       () async {
-        await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-        final port = DriftDebugServer.port;
-        expect(port, isNotNull);
-
         final client = HttpClient();
         try {
           final req = await client.getUrl(
             Uri.parse(
-              'http://localhost:$port/api/table/items?limit=10&offset=0',
+              'http://localhost:$serverPort/api/table/items?limit=10&offset=0',
             ),
           );
           final resp = await req.close();
@@ -641,15 +628,11 @@ void main() {
     );
 
     test('GET /api/table/<name>/count returns JSON with count', () async {
-      await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-      final port = DriftDebugServer.port;
-      expect(port, isNotNull);
-
       final client = HttpClient();
       try {
         final req = await client.get(
           'localhost',
-          port!,
+          serverPort,
           '/api/table/items/count',
         );
         final resp = await req.close();
@@ -667,15 +650,11 @@ void main() {
     });
 
     test('GET /api/table/<name>/columns returns column names', () async {
-      await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-      final port = DriftDebugServer.port;
-      expect(port, isNotNull);
-
       final client = HttpClient();
       try {
         final req = await client.get(
           'localhost',
-          port!,
+          serverPort,
           '/api/table/items/columns',
         );
         final resp = await req.close();
@@ -691,13 +670,9 @@ void main() {
     test(
       'POST /api/sql rejects body when Content-Type is not application/json',
       () async {
-        await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-        final port = DriftDebugServer.port;
-        expect(port, isNotNull);
-
         final client = HttpClient();
         try {
-          final req = await client.post('localhost', port!, '/api/sql');
+          final req = await client.post('localhost', serverPort, '/api/sql');
           req.headers.contentType = ContentType.text;
           req.write(jsonEncode(<String, String>{'sql': 'SELECT 1'}));
           final resp = await req.close();
@@ -712,13 +687,9 @@ void main() {
     );
 
     test('POST /api/sql runs read-only SQL and returns rows', () async {
-      await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-      final port = DriftDebugServer.port;
-      expect(port, isNotNull);
-
       final client = HttpClient();
       try {
-        final req = await client.post('localhost', port!, '/api/sql');
+        final req = await client.post('localhost', serverPort, '/api/sql');
         req.headers.contentType = ContentType.json;
         req.write(jsonEncode(<String, String>{'sql': 'SELECT 1'}));
         final resp = await req.close();
@@ -735,13 +706,9 @@ void main() {
     test(
       'POST /api/sql accepts SELECT with keyword inside string literal',
       () async {
-        await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-        final port = DriftDebugServer.port;
-        expect(port, isNotNull);
-
         final client = HttpClient();
         try {
-          final req = await client.post('localhost', port!, '/api/sql');
+          final req = await client.post('localhost', serverPort, '/api/sql');
           req.headers.contentType = ContentType.json;
           req.write(
             jsonEncode(<String, String>{"sql": "SELECT 'INSERT' AS x"}),
@@ -758,13 +725,9 @@ void main() {
     );
 
     test('POST /api/sql rejects non-SELECT SQL', () async {
-      await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-      final port = DriftDebugServer.port;
-      expect(port, isNotNull);
-
       final client = HttpClient();
       try {
-        final req = await client.post('localhost', port!, '/api/sql');
+        final req = await client.post('localhost', serverPort, '/api/sql');
         req.headers.contentType = ContentType.json;
         req.write(
           jsonEncode(<String, String>{
@@ -782,13 +745,9 @@ void main() {
     });
 
     test('POST /api/sql rejects multi-statement SQL', () async {
-      await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-      final port = DriftDebugServer.port;
-      expect(port, isNotNull);
-
       final client = HttpClient();
       try {
-        final req = await client.post('localhost', port!, '/api/sql');
+        final req = await client.post('localhost', serverPort, '/api/sql');
         req.headers.contentType = ContentType.json;
         req.write(jsonEncode(<String, String>{'sql': 'SELECT 1; SELECT 2'}));
         final resp = await req.close();
@@ -802,13 +761,9 @@ void main() {
     });
 
     test('POST /api/sql rejects WITH ... INSERT', () async {
-      await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-      final port = DriftDebugServer.port;
-      expect(port, isNotNull);
-
       final client = HttpClient();
       try {
-        final req = await client.post('localhost', port!, '/api/sql');
+        final req = await client.post('localhost', serverPort, '/api/sql');
         req.headers.contentType = ContentType.json;
         req.write(
           jsonEncode(<String, String>{
@@ -827,13 +782,9 @@ void main() {
     });
 
     test('GET / serves HTML with SQL history UI', () async {
-      await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-      final port = DriftDebugServer.port;
-      expect(port, isNotNull);
-
       final client = HttpClient();
       try {
-        final req = await client.get('localhost', port!, '/');
+        final req = await client.get('localhost', serverPort, '/');
         final resp = await req.close();
         expect(resp.statusCode, HttpStatus.ok);
         expect(resp.headers.value('content-type'), contains('text/html'));
@@ -860,13 +811,10 @@ void main() {
       // so the browser expanded it into a tall narrow box (the layout defect
       // this redesign fixed). Without this guard a future markup edit could
       // silently drop the wrapper or the size attribute and regress the layout.
-      await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-      final port = DriftDebugServer.port;
-      expect(port, isNotNull);
 
       final client = HttpClient();
       try {
-        final req = await client.get('localhost', port!, '/');
+        final req = await client.get('localhost', serverPort, '/');
         final resp = await req.close();
         expect(resp.statusCode, HttpStatus.ok);
         final body = await resp.transform(utf8.decoder).join();
@@ -901,13 +849,13 @@ void main() {
     test(
       'GET /api/generation returns JSON with generation number for live refresh',
       () async {
-        await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-        final port = DriftDebugServer.port;
-        expect(port, isNotNull);
-
         final client = HttpClient();
         try {
-          final req = await client.get('localhost', port!, '/api/generation');
+          final req = await client.get(
+            'localhost',
+            serverPort,
+            '/api/generation',
+          );
           final resp = await req.close();
           expect(resp.statusCode, HttpStatus.ok);
           final body = await resp.transform(utf8.decoder).join();
@@ -924,15 +872,11 @@ void main() {
     test(
       'GET /api/generation?since=N accepts query param and returns same format',
       () async {
-        await DriftDebugServer.start(query: mockQuery, enabled: true, port: 0);
-        final port = DriftDebugServer.port;
-        expect(port, isNotNull);
-
         final client = HttpClient();
         try {
           // since=-1 ensures server skips long-poll (generation >= 0 > -1) and returns immediately.
           final req = await client.getUrl(
-            Uri.parse('http://localhost:$port/api/generation?since=-1'),
+            Uri.parse('http://localhost:$serverPort/api/generation?since=-1'),
           );
           final resp = await req.close();
           expect(resp.statusCode, HttpStatus.ok);
