@@ -13,9 +13,10 @@ import {
   DiagnosticSeverity,
   Range,
 } from './vscode-mock-classes';
-import { resetMocks } from './vscode-mock';
+import { resetMocks, workspace } from './vscode-mock';
 import { PerformanceProvider } from '../diagnostics/providers/performance-provider';
-import { createContext, createDartFile } from './performance-provider-test-helpers';
+import { Uri } from './vscode-mock-classes';
+import { createCallerWorkspace, createContext, createDartFile } from './performance-provider-test-helpers';
 
 describe('PerformanceProvider', () => {
   let provider: PerformanceProvider;
@@ -61,6 +62,11 @@ describe('PerformanceProvider', () => {
     });
 
     it('should pin n-plus-one to caller location when available', async () => {
+      // package:myapp/... must resolve to <workspace>/lib/... (a real file).
+      const root = createCallerWorkspace(['src/user_repository.dart']);
+      (workspace as any).workspaceFolders = [
+        { uri: Uri.file(root), name: 'ws', index: 0 },
+      ];
       const ctx = createContext({
         dartFiles: [createDartFile('users', ['id', 'name'])],
         recentQueries: Array(15).fill(null).map((_, i) => ({
@@ -79,8 +85,9 @@ describe('PerformanceProvider', () => {
       assert.ok(issue, 'Should report n-plus-one pattern');
       // Should point to the caller file, not the table definition.
       assert.ok(
-        issue.fileUri.toString().includes('user_repository.dart'),
-        `Expected caller file URI but got ${issue.fileUri.toString()}`,
+        issue.fileUri.scheme === 'file'
+          && issue.fileUri.fsPath.split(String.fromCharCode(92)).join('/').endsWith('/lib/src/user_repository.dart'),
+        `Expected resolved caller file URI but got ${issue.fileUri.toString()}`,
       );
       // callerLine 88 is 1-based → Range line should be 87 (0-based).
       assert.strictEqual(issue.range.start.line, 87);

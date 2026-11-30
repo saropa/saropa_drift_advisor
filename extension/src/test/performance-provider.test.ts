@@ -9,9 +9,10 @@
 import * as assert from 'assert';
 import * as sinon from 'sinon';
 import { DiagnosticSeverity } from './vscode-mock-classes';
-import { resetMocks } from './vscode-mock';
+import { resetMocks, workspace } from './vscode-mock';
 import { PerformanceProvider } from '../diagnostics/providers/performance-provider';
-import { createContext, createDartFile } from './performance-provider-test-helpers';
+import { Uri } from './vscode-mock-classes';
+import { createCallerWorkspace, createContext, createDartFile } from './performance-provider-test-helpers';
 
 describe('PerformanceProvider', () => {
   let provider: PerformanceProvider;
@@ -72,6 +73,11 @@ describe('PerformanceProvider', () => {
     });
 
     it('should pin slow-query-pattern to caller location when available', async () => {
+      // package:myapp/... must resolve to <workspace>/lib/... (a real file).
+      const root = createCallerWorkspace(['src/order_io.dart']);
+      (workspace as any).workspaceFolders = [
+        { uri: Uri.file(root), name: 'ws', index: 0 },
+      ];
       const ctx = createContext({
         dartFiles: [createDartFile('orders', ['id', 'user_id', 'total'])],
         slowQueries: [
@@ -92,8 +98,9 @@ describe('PerformanceProvider', () => {
       assert.ok(issue, 'Should report slow-query-pattern');
       // Should point to the caller file, not the table definition.
       assert.ok(
-        issue.fileUri.toString().includes('order_io.dart'),
-        `Expected caller file URI but got ${issue.fileUri.toString()}`,
+        issue.fileUri.scheme === 'file'
+          && issue.fileUri.fsPath.split(String.fromCharCode(92)).join('/').endsWith('/lib/src/order_io.dart'),
+        `Expected resolved caller file URI but got ${issue.fileUri.toString()}`,
       );
       // callerLine 42 is 1-based → Range line should be 41 (0-based).
       assert.strictEqual(issue.range.start.line, 41);

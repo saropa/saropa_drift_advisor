@@ -149,3 +149,29 @@ export function createDartFile(
     suppressions: emptySuppressions(),
   };
 }
+
+// ───────────────────────────────────────────────────────────
+// Fixture: on-disk workspace so package: caller paths can resolve
+// ───────────────────────────────────────────────────────────
+
+/**
+ * Creates a temp Dart workspace (pubspec `name: myapp` plus the given
+ * lib/ files) and returns its root. Caller-pinning now resolves
+ * `package:` URIs against real files, so tests need real files.
+ */
+export function createCallerWorkspace(libFiles: string[]): string {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require('fs') as typeof import('fs');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const path = require('path') as typeof import('path');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const os = require('os') as typeof import('os');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'caller-ws-'));
+  fs.writeFileSync(path.join(root, 'pubspec.yaml'), 'name: myapp\n');
+  for (const f of libFiles) {
+    const full = path.join(root, 'lib', f);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, '// fixture\n');
+  }
+  return root;
+}

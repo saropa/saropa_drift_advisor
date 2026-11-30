@@ -1,6 +1,6 @@
 # BUG: Caller-pinned diagnostics are attached to a `package:` URI VS Code cannot resolve
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Extension
