@@ -12,6 +12,7 @@ from modules.constants import (
     MARKETPLACE_EXTENSION_ID,
     MARKETPLACE_URL,
     EXTENSION_DIR,
+    REPO_ROOT,
     REPO_URL,
     TAG_PREFIX,
 )
@@ -76,6 +77,15 @@ def step_package() -> str | None:
     # Bundles must exist inside extension/ before vsce runs or they are not packaged.
     if not stage_host_l10n_bundles():
         return None
+
+    # Delete stale .vsix files from both locations first: the packaged file is
+    # later picked by mtime and moved to the repo root, so leftovers from earlier
+    # versions would otherwise accumulate and risk being published by mistake.
+    for stale_dir in (EXTENSION_DIR, REPO_ROOT):
+        for stale in glob.glob(os.path.join(stale_dir, "*.vsix")):
+            os.remove(stale)
+            info(f"Deleted stale .vsix: {stale}")
+
     info("Packaging .vsix file...")
     result = run(
         ["npx", "@vscode/vsce", "package", "--no-dependencies"],
@@ -102,7 +112,14 @@ def step_package() -> str | None:
     if not _verify_vsix_contents(vsix_path):
         return None
 
-    ok(f"Created: {os.path.basename(vsix_path)} ({size_kb:.0f} KB)")
+    # Move the verified artifact to the repo root so downstream steps and the
+    # user find it in one well-known location; vsce always writes into
+    # EXTENSION_DIR, so the move happens only after verification passes.
+    root_path = os.path.join(REPO_ROOT, os.path.basename(vsix_path))
+    shutil.move(vsix_path, root_path)
+    vsix_path = root_path
+
+    ok(f"Created: {os.path.basename(vsix_path)} ({size_kb:.0f} KB) in repo root")
     return vsix_path
 
 

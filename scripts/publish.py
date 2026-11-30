@@ -631,14 +631,18 @@ def _run_openvsx_only() -> int:
     from modules.ext_prereqs import get_ovsx_pat
     from modules.ext_publish import publish_openvsx, _save_ovsx_pat_to_env
 
-    # Find all .vsix files in the extension directory, sorted by
-    # modification time so the most recent build is last.
-    pattern = os.path.join(EXTENSION_DIR, "*.vsix")
-    vsix_files = sorted(glob.glob(pattern), key=os.path.getmtime)
+    # Find all .vsix files in the repo root (where step_package() now places
+    # them) and fall back to extension/ for builds made before this change.
+    from modules.constants import REPO_ROOT
+    vsix_files = sorted(
+        glob.glob(os.path.join(REPO_ROOT, "*.vsix"))
+        + glob.glob(os.path.join(EXTENSION_DIR, "*.vsix")),
+        key=os.path.getmtime,
+    )
 
     if not vsix_files:
         from modules.display import fail
-        fail(f"No .vsix found in {EXTENSION_DIR}. Run 'extension' target first.")
+        fail(f"No .vsix found in {REPO_ROOT} or {EXTENSION_DIR}. Run 'extension' target first.")
         return ExitCode.PACKAGE_FAILED
 
     # Use the newest .vsix file (last after sort-by-mtime).
