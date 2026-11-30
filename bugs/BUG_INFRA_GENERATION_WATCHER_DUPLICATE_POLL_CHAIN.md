@@ -1,6 +1,6 @@
 # BUG: GenerationWatcher has no poll-epoch guard, so every server switch forks a duplicate poll chain and applies the old server's generation
 
-**Status: Open**
+**Status: Closed**
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 

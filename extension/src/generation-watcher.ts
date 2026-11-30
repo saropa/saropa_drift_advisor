@@ -97,7 +97,9 @@ export class GenerationWatcher {
         this._generation,
         this._abortController.signal,
       );
-      this._abortController = undefined;
+      // Only clear the controller if this session still owns it; a stale chain
+      // must not wipe the controller of the new session started by a server switch.
+      if (id === this._pollId) this._abortController = undefined;
       // Re-check after the await: stop() or a new start() may have bumped _pollId
       if (!this._running || id !== this._pollId) return;
       this._consecutiveErrors = 0;
@@ -112,7 +114,10 @@ export class GenerationWatcher {
         }
       }
     } catch (err) {
-      this._abortController = undefined;
+      // Same ownership rule as the success path: a stale chain's abort (from
+      // stop()) must not clear the new session's controller, or the next stop()
+      // could not cancel the new in-flight request.
+      if (id === this._pollId) this._abortController = undefined;
       // Intentional abort from stop() — not a server error, don't count it
       if (err instanceof Error && err.name === 'AbortError') return;
       // Superseded while awaiting — discard without touching error counters
