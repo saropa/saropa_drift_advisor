@@ -194,7 +194,9 @@ final class PerformanceHandler {
     final res = response;
     try {
       // ListQueue has no `reversed`; copy to a List first (also a stable snapshot).
-      final entries = _ctx.queryTimings.toList().reversed
+      final entries = _ctx.queryTimings
+          .toList()
+          .reversed
           .map((t) => t.toJson())
           .toList();
       _ctx.setJsonHeaders(res);

@@ -2,6 +2,7 @@
 library;
 
 import 'dart:convert';
+// ignore: avoid_platform_specific_imports — server-only HTTP handler
 import 'dart:io';
 
 import '../query_recorder.dart';

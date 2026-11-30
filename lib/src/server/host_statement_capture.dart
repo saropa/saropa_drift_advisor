@@ -35,6 +35,7 @@ final class HostStatement {
   Map<String, dynamic> toJson() => <String, dynamic>{
     ServerConstants.jsonKeySql: sql,
     ServerConstants.jsonKeyKind: kind,
+    // ignore: prefer_utc_for_storage — at is always UTC (constructed via .toUtc())
     ServerConstants.jsonKeyAt: at.toIso8601String(),
   };
 }
@@ -188,6 +189,7 @@ final class HostStatementCapture {
     }
 
     final head = _statementHead
+        // ignore: avoid_string_substring — _skipLeadingComments returns [0, sql.length]
         .firstMatch(sql.substring(_skipLeadingComments(sql)))
         ?.group(1)
         ?.toLowerCase();

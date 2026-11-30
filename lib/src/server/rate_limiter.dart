@@ -3,6 +3,7 @@
 // Exceeding the limit returns HTTP 429 (Too Many Requests).
 
 import 'dart:convert';
+// ignore: avoid_platform_specific_imports — server-only HTTP handler
 import 'dart:io';
 
 import 'server_constants.dart';

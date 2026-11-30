@@ -35,6 +35,7 @@
 // subsequent HTTP requests serve from static fields — no per-request I/O.
 
 import 'dart:convert';
+// ignore: avoid_platform_specific_imports — server-only HTTP handler
 import 'dart:io';
 import 'dart:isolate';
 

@@ -6,7 +6,7 @@ For newer and current changes see [CHANGELOG.md](./CHANGELOG.md).
 
 ## [4.1.16]
 
-Row-count file badges now render on every Drift table file — including large tables — and no longer spam the extension-host log. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.16/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-1-16)
+Row-count file badges now render on every Drift table file — including large tables — and no longer spam the extension-host log. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-1-16)
 
 ### Fixed
 
@@ -20,7 +20,7 @@ Row-count file badges now render on every Drift table file — including large t
 
 ## [4.1.15]
 
-The "Drift debug server detected" toast no longer keeps re-popping on a flaky wireless-debugging connection. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.15/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-1-15)
+The "Drift debug server detected" toast no longer keeps re-popping on a flaky wireless-debugging connection. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-1-15)
 
 ### Fixed
 
@@ -30,7 +30,7 @@ The "Drift debug server detected" toast no longer keeps re-popping on a flaky wi
 
 ## [4.1.14]
 
-The "Code vs database" schema view no longer reports false drift for DateTime columns or autoincrement id columns. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.14/CHANGELOG.md)
+The "Code vs database" schema view no longer reports false drift for DateTime columns or autoincrement id columns. 
 
 ### Added
 
@@ -51,7 +51,7 @@ The "Code vs database" schema view no longer reports false drift for DateTime co
 
 ## [4.1.13]
 
-The timeline auto-capture no longer freezes your app's launch when the extension is connected in debug. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.13/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-1-13)
+The timeline auto-capture no longer freezes your app's launch when the extension is connected in debug. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-1-13)
 
 ### Fixed
 
@@ -61,7 +61,7 @@ The timeline auto-capture no longer freezes your app's launch when the extension
 
 ## [4.1.12]
 
-Rewind a table in Time Travel, then save that moment as a branch you can diff or restore later. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.12/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-12)
+Rewind a table in Time Travel, then save that moment as a branch you can diff or restore later. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-12)
 
 ### Added
 
@@ -75,7 +75,7 @@ Rewind a table in Time Travel, then save that moment as a branch you can diff or
 
 ## [4.1.11]
 
-Raw SQL strings in your Drift code now get the same column checking as the typed query builder — if a `customSelect`/`customStatement` query names a column that does not exist on the table, you see a warning while editing instead of a crash at runtime. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.11/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-11)
+Raw SQL strings in your Drift code now get the same column checking as the typed query builder — if a `customSelect`/`customStatement` query names a column that does not exist on the table, you see a warning while editing instead of a crash at runtime. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-11)
 
 ### Added
 
@@ -99,7 +99,7 @@ Raw SQL strings in your Drift code now get the same column checking as the typed
 
 ## [4.1.10]
 
-Github CI cleanup tasks. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.10/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-10)
+Github CI cleanup tasks. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-10)
 
 ### Internal
 
@@ -111,7 +111,7 @@ Github CI cleanup tasks. [log](https://github.com/saropa/saropa_drift_advisor/bl
 
 ## [4.1.9]
 
-The debug server can now tell tools and AI agents what it offers and where to find it, a runaway query can't knock it offline anymore, and the web viewer's sidebar labels and Run SQL screen got a tidy-up. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.9/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-9)
+The debug server can now tell tools and AI agents what it offers and where to find it, a runaway query can't knock it offline anymore, and the web viewer's sidebar labels and Run SQL screen got a tidy-up. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-9)
 
 ### Added
 
@@ -135,7 +135,7 @@ The debug server can now tell tools and AI agents what it offers and where to fi
 
 ## [4.1.8]
 
-Internal tooling only — no user-facing change. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.8/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-8)
+Internal tooling only — no user-facing change. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-8)
 
 ### Internal
 
@@ -144,7 +144,7 @@ Internal tooling only — no user-facing change. [log](https://github.com/saropa
 - **Fixed pub.dev "Pass static analysis" deductions for dangling library doc comments.** Three server files (`html_content.dart`, `mutation_handler.dart`, `mutation_tracker.dart`) opened with a top-of-file `///` doc comment but no `library;` directive, so pana flagged them as dangling library doc comments and docked static-analysis points. Each now carries a `library;` directive after its header comment.
 - **Enabled `dangling_library_doc_comments` in `analysis_options.yaml`.** This core Dart lint is scored by pana/pub.dev but was not in the package's base lint set, so local `dart analyze` (and the publish pipeline's analyze step) passed while pub.dev still deducted points. Enabling it closes that gap — the lint now fires locally and `dart fix` can auto-insert the `library;` directive.
 
-The debug server now tells you how to reach it when you debug on a physical device over Wi-Fi, instead of leaving a silent connection-refused when you try the device's network address. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.7/CHANGELOG.md)
+The debug server now tells you how to reach it when you debug on a physical device over Wi-Fi, instead of leaving a silent connection-refused when you try the device's network address. 
 
 ### Added
 
@@ -173,7 +173,7 @@ The debug server now tells you how to reach it when you debug on a physical devi
 
 ## [4.1.6]
 
-Internal code cleanup only — no user-facing change. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.6/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-6)
+Internal code cleanup only — no user-facing change. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-6)
 
 ### Internal
 
@@ -191,7 +191,7 @@ Internal code cleanup only — no user-facing change. [log](https://github.com/s
 
 ## [4.1.5]
 
-A quick fix to stop the debug server from printing its startup banner twice in your logs, plus a few behind-the-scenes dependency updates. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.5/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-5)
+A quick fix to stop the debug server from printing its startup banner twice in your logs, plus a few behind-the-scenes dependency updates. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-5)
 
 ### Fixed
 
@@ -209,7 +209,7 @@ A quick fix to stop the debug server from printing its startup banner twice in y
 
 ## [4.1.4]
 
-Snapshots, branches, hovers, and the lineage/impact tools now work against databases whose tables have no rowid — including PowerSync, which exposes its tables as views and uses WITHOUT ROWID system tables. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.4/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-4)
+Snapshots, branches, hovers, and the lineage/impact tools now work against databases whose tables have no rowid — including PowerSync, which exposes its tables as views and uses WITHOUT ROWID system tables. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-4)
 
 ### Fixed
 
@@ -226,7 +226,7 @@ Snapshots, branches, hovers, and the lineage/impact tools now work against datab
 - **rowid-free SQL helpers.** Two new helpers under `extension/src/sql/`: `samplingOrderBy(pkColumns, descending?)` returns an `ORDER BY` over the declared PK (always valid, including for `WITHOUT ROWID` tables, which SQLite requires to declare a PK) or an empty clause when no PK exists; `rowKeyColumn(columns)` picks a row-identity column preferring the PK, then a literal `id` column (the PowerSync table-view case), then `rowid` only as a last resort. Applied to the sampling sweeps (`timeline/snapshot-store.ts`, `branching/branch-manager.ts`, `timeline/snapshot-commands.ts`, `hover/drift-hover-provider.ts`) and to the keyed-operation sites (`lineage/*`, `impact/*`, `global-search/global-search-engine.ts`, `mutation-stream/mutation-stream-panel.ts`, `constraint-wizard/constraint-validator.ts`, `narrator/narrator-commands.ts`). The hover preview now fetches schema metadata before its data read so the order clause can use the PK. Added `test/sampling-order.test.ts`, `test/row-key.test.ts`, and a rowid-less-sweep regression test in `test/snapshot-store.test.ts` that asserts no emitted sweep references `rowid`; full suite 2897 passing.
 
 
-A fix so the new Rules sidebar can't error out while the extension is reloading. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.3/CHANGELOG.md)
+A fix so the new Rules sidebar can't error out while the extension is reloading. 
 
 ### Fixed
 
@@ -241,7 +241,7 @@ A fix so the new Rules sidebar can't error out while the extension is reloading.
 
 ## [4.1.1]
 
-Columns that are entirely empty are now called out separately from merely sparse ones, you can silence a data-quality warning on a single column instead of the whole table, and advisory checks now show as informational hints instead of warnings. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-1)
+Columns that are entirely empty are now called out separately from merely sparse ones, you can silence a data-quality warning on a single column instead of the whole table, and advisory checks now show as informational hints instead of warnings. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-1)
 
 ### Changed
 
@@ -268,7 +268,7 @@ Columns that are entirely empty are now called out separately from merely sparse
 
 ## [4.1.0]
 
-Database views now show up alongside tables, there's a dedicated Views screen for their definitions and output, and querying them returns real values instead of "undefined". [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.1.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-0)
+Database views now show up alongside tables, there's a dedicated Views screen for their definitions and output, and querying them returns real values instead of "undefined". [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-1-0)
 
 ### Added
 
@@ -291,7 +291,7 @@ Database views now show up alongside tables, there's a dedicated Views screen fo
 
 ## [4.0.5]
 
-Maintenance-only: the publish pipeline now offers **Retry** as the default action whenever a git step fails. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.0.5/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-0-5)
+Maintenance-only: the publish pipeline now offers **Retry** as the default action whenever a git step fails. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-0-5)
 
 ### Internal
 
@@ -304,7 +304,7 @@ Maintenance-only: the publish pipeline now offers **Retry** as the default actio
 
 ## [4.0.4]
 
-The web viewer's Home tab is easier to read and to navigate: a plain-language overview of every tool, a fuzzy search box to jump to a feature by name, color-coded tool cards, and more breathing room between them. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.0.4/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-0-4)
+The web viewer's Home tab is easier to read and to navigate: a plain-language overview of every tool, a fuzzy search box to jump to a feature by name, color-coded tool cards, and more breathing room between them. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-0-4)
 
 ### Added
 
@@ -374,7 +374,7 @@ The web viewer's Home tab is easier to read and to navigate: a plain-language ov
 - Server: added the explanatory comment each `// ignore:` directive needs on the line above it (10 sites across `error_logger.dart`, `drift_debug_server_io.dart`, `query_recorder.dart`, `anomaly_detector.dart`, `generation_handler.dart`, `snapshot_store.dart`) to satisfy `prefer_commenting_analyzer_ignores`; no behavior change.
 - Linter: disabled the final 8 saropa_lints rules, taking the report to 0 — four are confirmed false positives filed upstream as bug reports in `saropa_lints/bugs/` (`move_variable_outside_iteration` flags a path var built from a loop-reassigned `dir`; `avoid_recursive_calls` flags depth-bounded JSON normalization recursion; `avoid_throw_objects_without_tostring` fires on a class that has a `toString()`; `require_permission_status_check` matches the name `startRecording` on an in-memory query recorder, not an OS permission API), two flag intentional code (`avoid_ios_debug_code_in_release` on the release-visible startup-failure banner; `avoid_throw_in_catch_block` on a deliberate wrap-and-rethrow that preserves cause + stack via `Error.throwWithStackTrace`), and two are low-value for a single-viewer local debug server (`require_future_timeout` on a local snapshot file read; `avoid_cache_stampede` on per-tag lazy asset caches). Per-line `// ignore:` cannot suppress these — saropa_lints' native-plugin report path skips analyzer ignore handling (also filed upstream as an infra bug).
 
-Connecting the advisor to a running app no longer risks freezing the app at launch. [log](https://github.com/saropa/saropa_drift_advisor/blob/main/CHANGELOG.md)
+Connecting the advisor to a running app no longer risks freezing the app at launch. 
 
 ### Fixed
 
@@ -389,7 +389,7 @@ Connecting the advisor to a running app no longer risks freezing the app at laun
 
 ## [4.0.2]
 
-Big schemas are easier to read now: a sidebar toggle groups related tables together (your `contacts` table sits with `contact_avatars`, `contact_groups`, and friends), and the toolbar got tidied up. The analysis panels, badges, and exported reports all follow your editor's light / dark / high-contrast theme instead of fighting it, and a few widgets that showed "NaN" or blank cells are fixed. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.0.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-0-2)
+Big schemas are easier to read now: a sidebar toggle groups related tables together (your `contacts` table sits with `contact_avatars`, `contact_groups`, and friends), and the toolbar got tidied up. The analysis panels, badges, and exported reports all follow your editor's light / dark / high-contrast theme instead of fighting it, and a few widgets that showed "NaN" or blank cells are fixed. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-0-2)
 
 ### Added
 
@@ -421,7 +421,7 @@ Big schemas are easier to read now: a sidebar toggle groups related tables toget
 
 ## [4.0.1]
 
-Housekeeping release — a behind-the-scenes security update to a build tool, with no changes to how the package or extension behaves for you. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.0.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-0-1)
+Housekeeping release — a behind-the-scenes security update to a build tool, with no changes to how the package or extension behaves for you. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-0-1)
 
 <!-- cspell:ignore GHSA-gv7w-rqvm-qjhr -->
 ### Internal
@@ -433,7 +433,7 @@ Housekeeping release — a behind-the-scenes security update to a build tool, wi
 
 ## [4.0.0]
 
-The debug server is now private by default: it binds to your machine only (127.0.0.1) and no longer sends a wildcard cross-origin header, so other devices on your network — and random websites you visit while debugging — can't reach your app's database. If you relied on connecting from another device, pass `loopbackOnly: false` (and set an `authToken`). [log](https://github.com/saropa/saropa_drift_advisor/blob/main/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-0-0)
+The debug server is now private by default: it binds to your machine only (127.0.0.1) and no longer sends a wildcard cross-origin header, so other devices on your network — and random websites you visit while debugging — can't reach your app's database. If you relied on connecting from another device, pass `loopbackOnly: false` (and set an `authToken`). [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/4.x/#v4-0-0)
 
 ### Added
 
@@ -504,7 +504,7 @@ The debug server is now private by default: it binds to your machine only (127.0
 
 ## [3.7.3]
 
-Publish tooling now runs the runtime translation audit and points you at the command to open the translation util — no user-facing change. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.7.3/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-7-3)
+Publish tooling now runs the runtime translation audit and points you at the command to open the translation util — no user-facing change. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-7-3)
 
 <details>
 <summary>Maintenance</summary>
@@ -603,7 +603,7 @@ Paste a query and see it as a diagram: the web viewer's query builder can now tu
 
 ## [3.7.0]
 
-Two new ways to work with your data over time: a **Time Travel** slider to scrub a table's snapshot history, and **Data Branches** to capture, diff, and restore named snapshots of the whole database like `git stash` for your data. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.7.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-7-0)
+Two new ways to work with your data over time: a **Time Travel** slider to scrub a table's snapshot history, and **Data Branches** to capture, diff, and restore named snapshots of the whole database like `git stash` for your data. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-7-0)
 
 ### Added
 
@@ -634,7 +634,7 @@ Two new ways to work with your data over time: a **Time Travel** slider to scrub
 
 ## [3.6.1]
 
-Spots leftover tables that physically sit in your SQLite file but your Drift schema no longer declares, so you can clean up after old migrations. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.6.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-6-1)
+Spots leftover tables that physically sit in your SQLite file but your Drift schema no longer declares, so you can clean up after old migrations. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-6-1)
 
 ### Added
 
@@ -650,7 +650,7 @@ Spots leftover tables that physically sit in your SQLite file but your Drift sch
 
 ## [3.6.0]
 
-The startup banner now shows the exact `adb forward` command and the real bound port for emulator and device debugging, NULL cells in data tables render dimmed (with a display option), and tables-sidebar row counts read as quieter secondary text. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.6.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-6-0)
+The startup banner now shows the exact `adb forward` command and the real bound port for emulator and device debugging, NULL cells in data tables render dimmed (with a display option), and tables-sidebar row counts read as quieter secondary text. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-6-0)
 
 ### Improved
 
@@ -679,7 +679,7 @@ The startup banner now shows the exact `adb forward` command and the real bound 
 
 ## [3.5.0]
 
-Query Replay DVR is now available in the extension and server API, so you can record SQL activity during debug sessions and inspect recent queries in a timeline panel. Bulk editing also got a dedicated pending-changes grid in the extension, clearer batch-commit failures, and safer inline edits in the browser viewer when writes are enabled. The extension also adds a Visual Query Builder with optional SQL import and a full **natural-language-to-SQL** flow: after the model answers, you can land the SQL in the notebook, the query builder, a **saved snippet**, a **dashboard SQL widget**, or **query cost**, with an optional starter picker and safer prompts on huge schemas. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.5.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-5-0)
+Query Replay DVR is now available in the extension and server API, so you can record SQL activity during debug sessions and inspect recent queries in a timeline panel. Bulk editing also got a dedicated pending-changes grid in the extension, clearer batch-commit failures, and safer inline edits in the browser viewer when writes are enabled. The extension also adds a Visual Query Builder with optional SQL import and a full **natural-language-to-SQL** flow: after the model answers, you can land the SQL in the notebook, the query builder, a **saved snippet**, a **dashboard SQL widget**, or **query cost**, with an optional starter picker and safer prompts on huge schemas. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-5-0)
 
 ### Added
 
@@ -717,7 +717,7 @@ Query Replay DVR is now available in the extension and server API, so you can re
 
 ## [3.4.1]
 
-Publish-pipeline bug report refreshed (no change to the shipped Dart package or extension behavior in this tag). [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.4.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-4-1)
+Publish-pipeline bug report refreshed (no change to the shipped Dart package or extension behavior in this tag). [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-4-1)
 
 <details>
 <summary>Maintenance</summary>
@@ -729,7 +729,7 @@ Publish-pipeline bug report refreshed (no change to the shipped Dart package or 
 
 ## [3.4.0]
 
-No more bogus "potential outlier" warnings on `lastModified` / `last_seen` style timestamp columns, and every anomaly and missing-index suggestion now appears exactly once in the Problems panel instead of twice. Outlier messages also now tell you how many rows were sampled. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.4.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-4-0)
+No more bogus "potential outlier" warnings on `lastModified` / `last_seen` style timestamp columns, and every anomaly and missing-index suggestion now appears exactly once in the Problems panel instead of twice. Outlier messages also now tell you how many rows were sampled. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-4-0)
 
 ### Fixed
 
@@ -748,7 +748,7 @@ No more bogus "potential outlier" warnings on `lastModified` / `last_seen` style
 
 ## [3.3.5]
 
-Sidebar tables list is easier to read at a glance, clicking a history entry actually takes you to the Run SQL tab, the theme picker is no longer see-through, and the three always-on tools now live as toolbar icons above the tab bar instead of fighting for space with your open tabs. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.3.5/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-5)
+Sidebar tables list is easier to read at a glance, clicking a history entry actually takes you to the Run SQL tab, the theme picker is no longer see-through, and the three always-on tools now live as toolbar icons above the tab bar instead of fighting for space with your open tabs. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-5)
 
 ### Fixed
 
@@ -772,7 +772,7 @@ Sidebar tables list is easier to read at a glance, clicking a history entry actu
 
 ## [3.3.4]
 
-No more spurious "14 query regression(s) detected" warnings at the end of every debug session — the extension's own diagnostic probes are no longer mistaken for your app's slow queries. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.3.4/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-4)
+No more spurious "14 query regression(s) detected" warnings at the end of every debug session — the extension's own diagnostic probes are no longer mistaken for your app's slow queries. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-4)
 
 ### Fixed
 
@@ -790,7 +790,7 @@ No more spurious "14 query regression(s) detected" warnings at the end of every 
 
 ## [3.3.3]
 
-Removed the noisy "Drift server not reachable" diagnostic that stuck around whenever your Flutter app wasn't actively running in debug mode — connection state lives in the tree view and panel now, not in your Problems list. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.3.3/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-3)
+Removed the noisy "Drift server not reachable" diagnostic that stuck around whenever your Flutter app wasn't actively running in debug mode — connection state lives in the tree view and panel now, not in your Problems list. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-3)
 
 ### Removed
 - **"Drift server not reachable" diagnostic** — the proactive connection-health check fired whenever your Flutter app wasn't running in debug mode (i.e. most of the time), producing a permanent, low-value Information diagnostic that couldn't be distinguished from real issues. The tree view and panel already reflect live connection state, so the editor diagnostic was noise. Connection state is now surfaced only through the tree view / panel.
@@ -806,7 +806,7 @@ Removed the noisy "Drift server not reachable" diagnostic that stuck around when
 
 ## [3.3.2]
 
-The extension sidebar and "Get Started" welcome screen no longer show up in Flutter/Dart projects that don't actually use Drift. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.3.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-2)
+The extension sidebar and "Get Started" welcome screen no longer show up in Flutter/Dart projects that don't actually use Drift. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-2)
 
 ### Changed
 - **VS Code minimum version bumped to 1.115.0** — aligns `engines.vscode` with the `@types/vscode` typings to fix `.vsix` packaging errors
@@ -818,7 +818,7 @@ The extension sidebar and "Get Started" welcome screen no longer show up in Flut
 
 ## [3.3.1]
 
-Added a real security policy so vulnerabilities can be reported privately through GitHub Security Advisories. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.3.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-1)
+Added a real security policy so vulnerabilities can be reported privately through GitHub Security Advisories. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-1)
 
 <details>
 <summary>Maintenance</summary>
@@ -829,7 +829,7 @@ Added a real security policy so vulnerabilities can be reported privately throug
 
 ## [3.3.0]
 
-Brand-new Settings panel for persistent preferences, a right-side History sidebar showing every query the server has run, and every tool launcher is now a visible icon in the tab bar instead of buried in a hamburger menu — plus Showcase and Midnight finally got the glassmorphism overhaul they were always supposed to have. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.3.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-0)
+Brand-new Settings panel for persistent preferences, a right-side History sidebar showing every query the server has run, and every tool launcher is now a visible icon in the tab bar instead of buried in a hamburger menu — plus Showcase and Midnight finally got the glassmorphism overhaul they were always supposed to have. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-3-0)
 
 ### Added
 
@@ -863,7 +863,7 @@ Brand-new Settings panel for persistent preferences, a right-side History sideba
 
 ## [3.2.2]
 
-New setting lets you suppress specific diagnostic rules on specific tables, and several false-positive anomaly / slow-query warnings on bounded rating columns and internal probes are gone. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.2.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-2-2)
+New setting lets you suppress specific diagnostic rules on specific tables, and several false-positive anomaly / slow-query warnings on bounded rating columns and internal probes are gone. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-2-2)
 
 ### Added
 
@@ -879,7 +879,7 @@ New setting lets you suppress specific diagnostic rules on specific tables, and 
 
 ## [3.2.0]
 
-All ten toolbar buttons and the floating action button are now a single hamburger menu, the SQL editor auto-runs EXPLAIN as you type and shows an index report, and every theme got a beautification pass with consistent tokens, frosted tables, and fewer invisible borders. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.2.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-2-0)
+All ten toolbar buttons and the floating action button are now a single hamburger menu, the SQL editor auto-runs EXPLAIN as you type and shows an index report, and every theme got a beautification pass with consistent tokens, frosted tables, and fewer invisible borders. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-2-0)
 
 ### Added
 
@@ -943,7 +943,7 @@ All ten toolbar buttons and the floating action button are now a single hamburge
 
 ## [3.1.1]
 
-Killed 40+ false-positive "add a datetime index" suggestions that fired on every `created_at` and `updated_at` column regardless of whether it was actually being queried. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.1.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-1-1)
+Killed 40+ false-positive "add a datetime index" suggestions that fired on every `created_at` and `updated_at` column regardless of whether it was actually being queried. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-1-1)
 
 ### Fixed
 
@@ -953,7 +953,7 @@ Killed 40+ false-positive "add a datetime index" suggestions that fired on every
 
 ## [3.1.0]
 
-Save and compare snapshots for Index Suggestions, Size Analytics, Anomaly Detection, and Health Score — plus fewer noisy diagnostics in multi-root and non-Drift workspaces. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.1.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-1-0)
+Save and compare snapshots for Index Suggestions, Size Analytics, Anomaly Detection, and Health Score — plus fewer noisy diagnostics in multi-root and non-Drift workspaces. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-1-0)
 
 ### Fixed
 
@@ -974,7 +974,7 @@ Save and compare snapshots for Index Suggestions, Size Analytics, Anomaly Detect
 
 ## [3.0.3]
 
-Schema tab no longer gets stuck on "Loading…", "Ask in English" stops crashing on open, and the DB Diff tab shows a proper setup guide instead of raw developer-facing errors. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.0.3/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-0-3)
+Schema tab no longer gets stuck on "Loading…", "Ask in English" stops crashing on open, and the DB Diff tab shows a proper setup guide instead of raw developer-facing errors. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-0-3)
 
 ### Fixed
 
@@ -996,7 +996,7 @@ Schema tab no longer gets stuck on "Loading…", "Ask in English" stops crashing
 
 ## [3.0.2]
 
-Stale tables no longer carry over when you switch Flutter projects, and empty databases stop flagging every Dart table class as a "missing table" error. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.0.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-0-2)
+Stale tables no longer carry over when you switch Flutter projects, and empty databases stop flagging every Dart table class as a "missing table" error. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-0-2)
 
 ### Fixed
 
@@ -1016,13 +1016,13 @@ Stale tables no longer carry over when you switch Flutter projects, and empty da
 
 ## [3.0.1]
 
-Version bump for publication. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.0.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-0-1)
+Version bump for publication. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-0-1)
 
 ---
 
 ## [3.0.0]
 
-Fixed stale data after switching servers, restored broken heartbeat and polling controls, and added Log Capture session export so Saropa Drift diagnostics flow into your capture sessions automatically. [log](https://github.com/saropa/saropa_drift_advisor/blob/v3.0.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-0-0)
+Fixed stale data after switching servers, restored broken heartbeat and polling controls, and added Log Capture session export so Saropa Drift diagnostics flow into your capture sessions automatically. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/3.x/#v3-0-0)
 
 ### Fixed
 
@@ -1050,7 +1050,7 @@ Fixed stale data after switching servers, restored broken heartbeat and polling 
 
 ## [2.19.0]
 
-Type badges on columns, random data sampling, health scores, query cost analysis, and a pile of UI polish. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.19.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-19-0)
+Type badges on columns, random data sampling, health scores, query cost analysis, and a pile of UI polish. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-19-0)
 
 ### Added
 
@@ -1099,7 +1099,7 @@ Type badges on columns, random data sampling, health scores, query cost analysis
 
 ## [2.17.5]
 
-Super FAB menu, app logo in the tab bar, and premium theme effects that actually look dramatic now. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.17.5/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-17-5)
+Super FAB menu, app logo in the tab bar, and premium theme effects that actually look dramatic now. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-17-5)
 
 ### Added
 
@@ -1115,7 +1115,7 @@ Super FAB menu, app logo in the tab bar, and premium theme effects that actually
 
 ## [2.17.4]
 
-Fixed the changelog — 2.17.2 had accidentally overwritten the 2.17.1 entry. Both versions are now listed correctly below. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.17.4/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-17-4)
+Fixed the changelog — 2.17.2 had accidentally overwritten the 2.17.1 entry. Both versions are now listed correctly below. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-17-4)
 
 <details>
 <summary>Maintenance</summary>
@@ -1127,7 +1127,7 @@ Fixed the changelog — 2.17.2 had accidentally overwritten the 2.17.1 entry. Bo
 
 ## [2.17.3]
 
-Midnight theme, draft conflict detection, masked CSV export, clipboard paste import, and a wave of false-positive fixes across diagnostics. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.17.3/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-17-3)
+Midnight theme, draft conflict detection, masked CSV export, clipboard paste import, and a wave of false-positive fixes across diagnostics. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-17-3)
 
 ### Added
 
@@ -1164,7 +1164,7 @@ Midnight theme, draft conflict detection, masked CSV export, clipboard paste imp
 
 ## [2.17.1]
 
-Showcase theme, webview panels for all command output, sidebar column counts, and reliable theme activation. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.17.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-17-1)
+Showcase theme, webview panels for all command output, sidebar column counts, and reliable theme activation. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-17-1)
 
 ### Added
 
@@ -1192,7 +1192,7 @@ Showcase theme, webview panels for all command output, sidebar column counts, an
 
 ## [2.16.0]
 
-Dashboard tab renamed for clarity, and web UI assets now load reliably on Flutter Windows desktop. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.16.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-16-0)
+Dashboard tab renamed for clarity, and web UI assets now load reliably on Flutter Windows desktop. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-16-0)
 
 ### Changed
 
@@ -1216,7 +1216,7 @@ Dashboard tab renamed for clarity, and web UI assets now load reliably on Flutte
 
 ## [2.14.4]
 
-Eliminates false-positive diagnostics across index, FK, empty-table, and anomaly checks, and fixes blank Web UI caused by MIME-blocked CDN fallback. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.14.4/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-14-4)
+Eliminates false-positive diagnostics across index, FK, empty-table, and anomaly checks, and fixes blank Web UI caused by MIME-blocked CDN fallback. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-14-4)
 
 ### Fixed
 
@@ -1238,7 +1238,7 @@ Eliminates false-positive diagnostics across index, FK, empty-table, and anomaly
 
 ## [2.14.2]
 
-Web UI no longer loads blank in Firefox — CSS and JS are inlined directly into the HTML when available, with a fetch-based CDN loader as the fallback instead of the broken `onerror` chain. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.14.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-14-2)
+Web UI no longer loads blank in Firefox — CSS and JS are inlined directly into the HTML when available, with a fetch-based CDN loader as the fallback instead of the broken `onerror` chain. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-14-2)
 
 **NOTE:** This changelog version was corrupted - it may not have been deployed
 
@@ -1254,7 +1254,7 @@ Web UI no longer loads blank in Firefox — CSS and JS are inlined directly into
 
 ## [2.14.1]
 
-Fixes silent command failures and missing user feedback, adds annotation previews and removal commands, and moves bookmarks to the tree toolbar. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.14.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-14-1)
+Fixes silent command failures and missing user feedback, adds annotation previews and removal commands, and moves bookmarks to the tree toolbar. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-14-1)
 
 ### Fixed
 
@@ -1284,7 +1284,7 @@ Fixes silent command failures and missing user feedback, adds annotation preview
 
 ## [2.14.0]
 
-Stops false-positive slow-query warnings from internal analytics, fixes connection errors in non-Drift projects, and makes the web UI much more reliable when assets can't be found locally. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.14.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-14-0)
+Stops false-positive slow-query warnings from internal analytics, fixes connection errors in non-Drift projects, and makes the web UI much more reliable when assets can't be found locally. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-14-0)
 
 ### Fixed
 
@@ -1318,7 +1318,7 @@ Stops false-positive slow-query warnings from internal analytics, fixes connecti
 
 ## [2.13.0]
 
-Fixes several broken commands and stuck webviews, and removes duplicate Quick Actions from the Database tree. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.13.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-13-0)
+Fixes several broken commands and stuck webviews, and removes duplicate Quick Actions from the Database tree. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-13-0)
 
 ### Changed
 
@@ -1348,7 +1348,7 @@ Fixes several broken commands and stuck webviews, and removes duplicate Quick Ac
 
 ## [2.11.1]
 
-Fixes the invisible server-startup banner on Android (third regression) and makes disconnected sidebar buttons actually clickable. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.11.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-11-1)
+Fixes the invisible server-startup banner on Android (third regression) and makes disconnected sidebar buttons actually clickable. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-11-1)
 
 ### Fixed
 
@@ -1364,7 +1364,7 @@ Fixes the invisible server-startup banner on Android (third regression) and make
 
 ## [2.11.0]
 
-Fixes a Windows-only hang where fetch never completes, permanently locking the Database tree. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.11.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-11-0)
+Fixes a Windows-only hang where fetch never completes, permanently locking the Database tree. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-11-0)
 
 ### Fixed
 
@@ -1374,7 +1374,7 @@ Fixes a Windows-only hang where fetch never completes, permanently locking the D
 
 ## [2.10.2]
 
-Fixes a batch of reliability issues — stuck Database tree, broken mutation tracking — and polishes sidebar loading states. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.10.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-10-2)
+Fixes a batch of reliability issues — stuck Database tree, broken mutation tracking — and polishes sidebar loading states. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-10-2)
 
 ### Fixed
 
@@ -1408,7 +1408,7 @@ Fixes a batch of reliability issues — stuck Database tree, broken mutation tra
 
 ## [2.10.0]
 
-Clearer table row counts, inline table column definitions, a more polished Size analytics panel, and a lighter Dart package. The VS Code extension adds offline Database tree from persisted schema, sidebar-to-Dart navigation, and a command to scan Drift table definitions without a connected server. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.10.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-10-0)
+Clearer table row counts, inline table column definitions, a more polished Size analytics panel, and a lighter Dart package. The VS Code extension adds offline Database tree from persisted schema, sidebar-to-Dart navigation, and a command to scan Drift table definitions without a connected server. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-10-0)
 
 ### Changed
 
@@ -1448,7 +1448,7 @@ Clearer table row counts, inline table column definitions, a more polished Size 
 
 ## [2.9.2]
 
-Sidebar stays actionable when HTTP/VM says “connected” but the schema tree cannot load, and Schema Search recovers if the webview script never reaches the ready handshake. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.9.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-9-2)
+Sidebar stays actionable when HTTP/VM says “connected” but the schema tree cannot load, and Schema Search recovers if the webview script never reaches the ready handshake. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-9-2)
 
 ### Fixed
 
@@ -1464,7 +1464,7 @@ Sidebar stays actionable when HTTP/VM says “connected” but the schema tree c
 
 ## [2.9.1]
 
-No-blank sidebar startup fallback and safer command availability during activation. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.9.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-9-1)
+No-blank sidebar startup fallback and safer command availability during activation. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-9-1)
 
 ### Fixed
 
@@ -1476,7 +1476,7 @@ No-blank sidebar startup fallback and safer command availability during activati
 
 ## [2.9.0]
 
-Faster disconnect detection, batch apply for pending cell edits with foreign-key–aware ordering, bulk-edit panel, and authenticated server discovery. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.9.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-9-0)
+Faster disconnect detection, batch apply for pending cell edits with foreign-key–aware ordering, bulk-edit panel, and authenticated server discovery. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-9-0)
 
 ### Fixed
 
@@ -1516,7 +1516,7 @@ Faster disconnect detection, batch apply for pending cell edits with foreign-key
 
 ## [2.8.2]
 
-Fixes web UI failing on Flutter emulators and Schema Search getting stuck on load. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.8.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-8-2)
+Fixes web UI failing on Flutter emulators and Schema Search getting stuck on load. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-8-2)
 
 ### Fixed
 
@@ -1542,7 +1542,7 @@ Fixes web UI failing on Flutter emulators and Schema Search getting stuck on loa
 
 ## [2.8.1]
 
-More reliable connection UI and Schema Search, plus web UI no longer errors during `flutter test`. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.8.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-8-1)
+More reliable connection UI and Schema Search, plus web UI no longer errors during `flutter test`. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-8-1)
 
 ### Fixed
 
@@ -1564,7 +1564,7 @@ More reliable connection UI and Schema Search, plus web UI no longer errors duri
 
 ## [2.7.1]
 
-Mutation Stream with column-value filtering, merged issues API for Saropa Lints integration, and web UI assets now load locally with CDN fallback. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.7.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-7-1)
+Mutation Stream with column-value filtering, merged issues API for Saropa Lints integration, and web UI assets now load locally with CDN fallback. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-7-1)
 
 ### Added
 
@@ -1600,7 +1600,7 @@ Mutation Stream with column-value filtering, merged issues API for Saropa Lints 
 
 ## [2.7.0]
 
-Table tabs, self-contained Search tab, collapsible sidebar, ~97% query spam reduction, shared schema cache, and zero runtime dependencies. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.7.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-7-0)
+Table tabs, self-contained Search tab, collapsible sidebar, ~97% query spam reduction, shared schema cache, and zero runtime dependencies. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-7-0)
 
 ### Fixed
 
@@ -1676,7 +1676,7 @@ Table tabs, self-contained Search tab, collapsible sidebar, ~97% query spam redu
 
 ## [2.5.0]
 
-Web UI: leave confirmation, auto-analyze on Index/Size/Health tabs, refreshed toolbar and Export tab, SQL syntax highlighting, and version→changelog link. Extension: Refresh and Dashboard commands fixed, Search/Tables toolbar, quieter polling, and Schema Search timeout plus portable report fixes. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.5.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-5-0)
+Web UI: leave confirmation, auto-analyze on Index/Size/Health tabs, refreshed toolbar and Export tab, SQL syntax highlighting, and version→changelog link. Extension: Refresh and Dashboard commands fixed, Search/Tables toolbar, quieter polling, and Schema Search timeout plus portable report fixes. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-5-0)
 
 ### Added
 
@@ -1724,7 +1724,7 @@ Web UI: leave confirmation, auto-analyze on Index/Size/Health tabs, refreshed to
 
 ## [2.3.0]
 
-PII masking, richer charts/exports, query-builder AND/OR, and page-based pagination; plus improved Search tab, tabbed tools UI, cell popups/status/tooltips, and better About/Save Filter/share feedback. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.3.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-3-0)
+PII masking, richer charts/exports, query-builder AND/OR, and page-based pagination; plus improved Search tab, tabbed tools UI, cell popups/status/tooltips, and better About/Save Filter/share feedback. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-3-0)
 
 ### Added
 
@@ -1786,7 +1786,7 @@ PII masking, richer charts/exports, query-builder AND/OR, and page-based paginat
 
 ## [2.1.1]
 
-Web UI gets a clearer layout and sidebar; the extension activates when you open the Drift views; drift_sqlite_async users get clearer guidance; and turning polling off no longer spams the console. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.1.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-1-1)
+Web UI gets a clearer layout and sidebar; the extension activates when you open the Drift views; drift_sqlite_async users get clearer guidance; and turning polling off no longer spams the console. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-1-1)
 
 ### Added
 
@@ -1808,7 +1808,7 @@ Web UI gets a clearer layout and sidebar; the extension activates when you open 
 
 ## [2.1.0]
 
-Connection health, session expiry countdown, clickable FK breadcrumbs, and OS dark-mode sync make the debug experience more resilient and navigable. Search now scrolls to matches and lets you step through them with Next/Previous. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.1.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-1-0)
+Connection health, session expiry countdown, clickable FK breadcrumbs, and OS dark-mode sync make the debug experience more resilient and navigable. Search now scrolls to matches and lets you step through them with Next/Previous. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-1-0)
 
 ### Added
 
@@ -1888,7 +1888,7 @@ Connection health, session expiry countdown, clickable FK breadcrumbs, and OS da
 
 ## [2.0.0]
 
-Internal modularization: split the 793-line server_context.dart god object into three focused modules for maintainability. [log](https://github.com/saropa/saropa_drift_advisor/blob/v2.0.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-0-0)
+Internal modularization: split the 793-line server_context.dart god object into three focused modules for maintainability. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/2.x/#v2-0-0)
 
 ### Changed
 
@@ -1902,7 +1902,7 @@ Internal modularization: split the 793-line server_context.dart god object into 
 
 ## [1.8.0]
 
-Silence the log spam: batched change detection, runtime polling toggle, and UI buttons in both the web viewer and VSCode extension. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.8.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-8-0)
+Silence the log spam: batched change detection, runtime polling toggle, and UI buttons in both the web viewer and VSCode extension. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-8-0)
 
 ### Added
 
@@ -1936,7 +1936,7 @@ Silence the log spam: batched change detection, runtime polling toggle, and UI b
 
 ## [1.7.0]
 
-Smart package lifecycle management: the extension now detects whether the Dart package is already in your project and hides redundant setup prompts. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.7.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-7-0)
+Smart package lifecycle management: the extension now detects whether the Dart package is already in your project and hides redundant setup prompts. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-7-0)
 
 ### Added
 
@@ -1974,7 +1974,7 @@ Smart package lifecycle management: the extension now detects whether the Dart p
 
 ## [1.6.1]
 
-The extension couldn't connect to running servers and now has an About button for easy access to release notes. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.6.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-6-1)
+The extension couldn't connect to running servers and now has an About button for easy access to release notes. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-6-1)
 
 ### Added
 
@@ -1991,7 +1991,7 @@ The extension couldn't connect to running servers and now has an About button fo
 
 ## [1.6.0]
 
-VM Service connection now works — Android emulator connects without port forwarding. Web UI gets a visual polish layer loaded from CDN, and the published package is leaner. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.6.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-6-0)
+VM Service connection now works — Android emulator connects without port forwarding. Web UI gets a visual polish layer loaded from CDN, and the published package is leaner. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-6-0)
 
 ### Added
 
@@ -2007,7 +2007,7 @@ VM Service connection now works — Android emulator connects without port forwa
 
 ## [1.5.1]
 
-Web UI now shows the server version and has a proper favicon. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.5.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-5-1)
+Web UI now shows the server version and has a proper favicon. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-5-1)
 
 ### Added
 
@@ -2044,7 +2044,7 @@ Web UI now shows the server version and has a proper favicon. [log](https://gith
 
 ## [1.4.3]
 
-Most of the extension's ~105 commands were only accessible via the Command Palette. Five new discovery surfaces ensure every major feature has a visible entry point. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.4.3/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-4-3)
+Most of the extension's ~105 commands were only accessible via the Command Palette. Five new discovery surfaces ensure every major feature has a visible entry point. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-4-3)
 
 ### Added
 
@@ -2066,7 +2066,7 @@ Most of the extension's ~105 commands were only accessible via the Command Palet
 
 ## [1.4.1]
 
-Select any schema change from the timeline and instantly generate the reverse migration — both the rollback SQL and the Dart code. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.4.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-4-1)
+Select any schema change from the timeline and instantly generate the reverse migration — both the rollback SQL and the Dart code. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-4-1)
 
 ### Added
 
@@ -2088,7 +2088,7 @@ Select any schema change from the timeline and instantly generate the reverse mi
 
 ## [1.4.2]
 
-Fixes a critical bug that prevented VM Service auto-detection during Flutter/Dart debugging, hardens the entire connection/discovery subsystem with timeouts, retries, and exponential backoff, and adds comprehensive connection diagnostics. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.4.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-4-2)
+Fixes a critical bug that prevented VM Service auto-detection during Flutter/Dart debugging, hardens the entire connection/discovery subsystem with timeouts, retries, and exponential backoff, and adds comprehensive connection diagnostics. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-4-2)
 
 ### Fixed
 
@@ -2114,7 +2114,7 @@ Fixes a critical bug that prevented VM Service auto-detection during Flutter/Dar
 
 ## [1.4.0]
 
-Export your database as a shareable, self-contained HTML report — open it in any browser with zero dependencies. Detects when queries slow down across debug sessions and alerts you before regressions become production issues. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.4.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-4-0)
+Export your database as a shareable, self-contained HTML report — open it in any browser with zero dependencies. Detects when queries slow down across debug sessions and alerts you before regressions become production issues. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-4-0)
 
 ### Added
 
@@ -2132,7 +2132,7 @@ Export your database as a shareable, self-contained HTML report — open it in a
 
 ## [1.3.4]
 
-Implemented a master switch to turn the extension off, and an “Add package to project” flow. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.3.4/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-3-4)
+Implemented a master switch to turn the extension off, and an “Add package to project” flow. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-3-4)
 
 ### Added
 
@@ -2150,7 +2150,7 @@ Implemented a master switch to turn the extension off, and an “Add package to 
 
 ## [1.3.2]
 
-Health Score, schema linter, and timeline now work over the VM Service—so you can use them on an emulator without HTTP. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.3.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-3-2)
+Health Score, schema linter, and timeline now work over the VM Service—so you can use them on an emulator without HTTP. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-3-2)
 
 ### Added
 
@@ -2168,7 +2168,7 @@ Health Score, schema linter, and timeline now work over the VM Service—so you 
 
 ## [1.2.0]
 
-Debug sessions can connect over the Dart VM Service instead of HTTP—no port forwarding or discovery needed when you’re already debugging. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.2.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-2-0)
+Debug sessions can connect over the Dart VM Service instead of HTTP—no port forwarding or discovery needed when you’re already debugging. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-2-0)
 
 ### Added
 
@@ -2186,7 +2186,7 @@ Debug sessions can connect over the Dart VM Service instead of HTTP—no port fo
 
 ## [1.3.0]
 
-Android emulator users get automatic port forwarding when debugging, so the extension can reach the Drift server inside the emulator. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.3.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-3-0)
+Android emulator users get automatic port forwarding when debugging, so the extension can reach the Drift server inside the emulator. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-3-0)
 
 ### Added
 
@@ -2206,7 +2206,7 @@ Android emulator users get automatic port forwarding when debugging, so the exte
 
 ## [1.1.0]
 
-A welcome screen when disconnected and richer VS Code Marketplace metadata—smoother first run and easier to find the extension. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.1.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-1-0)
+A welcome screen when disconnected and richer VS Code Marketplace metadata—smoother first run and easier to find the extension. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-1-0)
 
 ### Added
 
@@ -2222,7 +2222,7 @@ A welcome screen when disconnected and richer VS Code Marketplace metadata—smo
 
 ## [1.0.1]
 
-Clipboard import, interactive ER diagrams, data stories, custom dashboards, and invariant checking—a big feature drop. [log](https://github.com/saropa/saropa_drift_advisor/blob/v1.0.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-0-1)
+Clipboard import, interactive ER diagrams, data stories, custom dashboards, and invariant checking—a big feature drop. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/1.x/#v1-0-1)
 
 ### Fixed
 
@@ -2250,7 +2250,7 @@ Clipboard import, interactive ER diagrams, data stories, custom dashboards, and 
 
 ## [0.4.1]
 
-Database health score, query cost analysis with index suggestions, saved filters, and row impact analysis—analytics and insights land here. [log](https://github.com/saropa/saropa_drift_advisor/blob/v0.4.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-4-1)
+Database health score, query cost analysis with index suggestions, saved filters, and row impact analysis—analytics and insights land here. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-4-1)
 
 ### Added
 
@@ -2264,7 +2264,7 @@ Database health score, query cost analysis with index suggestions, saved filters
 
 ## [0.4.0]
 
-Smaller bundle for apps that ship the package: in-app Flutter overlay removed; use the VS Code extension or browser instead. [log](https://github.com/saropa/saropa_drift_advisor/blob/v0.4.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-4-0)
+Smaller bundle for apps that ship the package: in-app Flutter overlay removed; use the VS Code extension or browser instead. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-4-0)
 
 ### Removed
 
@@ -2288,7 +2288,7 @@ Smaller bundle for apps that ship the package: in-app Flutter overlay removed; u
 
 ## [0.3.0]
 
-Package renamed to `saropa_drift_advisor`—update `pubspec.yaml` and imports; APIs are unchanged. Also: visual query builder, smarter data formatting, per-table state, and one-click cell copy. [log](https://github.com/saropa/saropa_drift_advisor/blob/v0.3.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-3-0)
+Package renamed to `saropa_drift_advisor`—update `pubspec.yaml` and imports; APIs are unchanged. Also: visual query builder, smarter data formatting, per-table state, and one-click cell copy. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-3-0)
 
 ### Added
 
@@ -2316,7 +2316,7 @@ Package renamed to `saropa_drift_advisor`—update `pubspec.yaml` and imports; A
 
 ## [0.2.4]
 
-Charts, natural-language queries, anomaly detection, session sharing, and a query performance monitor—the web UI gets a serious upgrade. [log](https://github.com/saropa/saropa_drift_advisor/blob/v0.2.4/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-2-4)
+Charts, natural-language queries, anomaly detection, session sharing, and a query performance monitor—the web UI gets a serious upgrade. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-2-4)
 
 ### Added
 
@@ -2344,7 +2344,7 @@ Charts, natural-language queries, anomaly detection, session sharing, and a quer
 
 ## [0.2.3]
 
-No user-facing changes; tooling and documentation updates. [log](https://github.com/saropa/saropa_drift_advisor/blob/v0.2.3/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-2-3)
+No user-facing changes; tooling and documentation updates. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-2-3)
 
 ### Fixed
 
@@ -2370,7 +2370,7 @@ No user-facing changes; tooling and documentation updates. [log](https://github.
 
 ## [0.2.2]
 
-No user-facing changes; package metadata corrected. [log](https://github.com/saropa/saropa_drift_advisor/blob/v0.2.2/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-2-2)
+No user-facing changes; package metadata corrected. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-2-2)
 
 ### Changed
 
@@ -2378,7 +2378,7 @@ No user-facing changes; package metadata corrected. [log](https://github.com/sar
 
 ## [0.2.1]
 
-No user-facing changes; CHANGELOG link updated for the repo. [log](https://github.com/saropa/saropa_drift_advisor/blob/v0.2.1/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-2-1)
+No user-facing changes; CHANGELOG link updated for the repo. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-2-1)
 
 ### Changed
 
@@ -2386,7 +2386,7 @@ No user-facing changes; CHANGELOG link updated for the repo. [log](https://githu
 
 ## [0.2.0]
 
-Viewer gets more useful day to day: live table refresh, read-only SQL from the browser, and optional token or Basic auth for dev tunnels. Plus schema diagram, CSV export, snapshot/time travel, and a Flutter overlay to open the viewer from your app. [log](https://github.com/saropa/saropa_drift_advisor/blob/v0.2.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-2-0)
+Viewer gets more useful day to day: live table refresh, read-only SQL from the browser, and optional token or Basic auth for dev tunnels. Plus schema diagram, CSV export, snapshot/time travel, and a Flutter overlay to open the viewer from your app. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-2-0)
 
 ### Fixed
 
@@ -2460,7 +2460,7 @@ Viewer gets more useful day to day: live table refresh, read-only SQL from the b
 
 ## [0.1.0]
 
-First release: a debug-only HTTP server that exposes your SQLite or Drift tables as JSON and a small web UI. Works with any SQLite executor—no Drift dependency required. [log](https://github.com/saropa/saropa_drift_advisor/blob/v0.1.0/CHANGELOG.md) · [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-1-0)
+First release: a debug-only HTTP server that exposes your SQLite or Drift tables as JSON and a small web UI. Works with any SQLite executor—no Drift dependency required. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/0.x/#v0-1-0)
 
 ### Fixed
 

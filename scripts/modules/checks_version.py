@@ -313,17 +313,19 @@ def _changelog_has_version(version: str, content: str) -> bool:
 # format documents it as a fixed value.
 _SAROPA_COM_SLUG = "saropa-drift-advisor"
 
-# Matches the existing per-release GitHub link, e.g.
-# ``[log](https://github.com/.../blob/v4.5.1/CHANGELOG.md)``.
+# LEGACY, kept only for removal: matches the old per-release GitHub link, e.g.
+# ``[log](https://github.com/.../blob/v4.5.1/CHANGELOG.md)``. The [log] link is
+# no longer part of the format; _ensure_saropa_link strips any it finds.
 _LOG_LINK_RE = re.compile(r'\[log\]\([^)]*\)')
 
-# Matches an already-present saropa.com backlink (with its leading separator)
+# Matches an already-present saropa.com backlink, with or without a leading
+# ` · ` separator (old two-link lines have it; the standalone format does not),
 # so it can be re-pointed at a different version instead of duplicated.
 # NOTE: matches `/changelog/#anchor` only (main changelog). Archive links use
 # `/changelog/N.x/#anchor` and are NOT processed by _ensure_saropa_link — if
 # that changes, widen the pattern to allow an optional `N.x/` path segment.
 _SAROPA_LINK_RE = re.compile(
-    r' · \[saropa\.com\]\(https://saropa\.com/developers/'
+    r'(?: · )?\[saropa\.com\]\(https://saropa\.com/developers/'
     + re.escape(_SAROPA_COM_SLUG)
     + r'/changelog/#[^)]*\)'
 )
@@ -346,15 +348,15 @@ def _saropa_com_link(version: str) -> str:
 
 
 def _ensure_saropa_link(content: str, version: str) -> str:
-    """Make the ``## [version]`` section's ``[log]`` line carry the saropa.com link.
+    """Ensure the ``## [version]`` section's summary line carries the saropa.com link.
 
-    Added because each release line now has two links
-    (``[log](...) · [saropa.com](...)``). Within the section for *version*,
-    the first line containing a ``[log](...)`` link gets the saropa.com link
-    appended when missing, or re-pointed at *version* when present but stale
-    (e.g. after a version bump). Sections without a ``[log]`` link are left
-    untouched so changelogs that do not use the format are unaffected.
+    Removes any legacy ``[log](...)`` GitHub link and its ``·`` separator,
+    then adds the ``[saropa.com](...)`` link at the end of the summary line,
+    or re-points an existing one at *version* (e.g. after a version bump).
+    The summary line is the first non-blank, non-heading line of the section.
+    Sections without a summary line are left untouched. Idempotent.
     """
+    # Locate the section body: from the version heading to the next `## [`.
     head = re.search(rf'^## \[{re.escape(version)}\][^\n]*\n', content, re.MULTILINE)
     if not head:
         return content
@@ -362,25 +364,43 @@ def _ensure_saropa_link(content: str, version: str) -> str:
     end = head.end() + nxt.start() if nxt else len(content)
     section = content[head.end():end]
 
-    log_match = _LOG_LINK_RE.search(section)
-    if not log_match:
+    # Summary line = first line that is neither blank, a heading, nor a list item.
+    # Excludes `- `, `* `, and `1. ` so bullets under a heading without a summary
+    # paragraph are not mistaken for the summary line.
+    summary_match = re.search(r'^(?!#{2,3}\s|[ \t]*$|[-*]\s|\d+\.\s)(.+)$', section, re.MULTILINE)
+    if not summary_match:
+        # No summary paragraph: nothing to attach a link to.
         return content
-    # Only the line holding the [log] link is rewritten.
-    line_end = section.find('\n', log_match.end())
-    if line_end == -1:
-        line_end = len(section)
-    line = section[log_match.start():line_end]
 
-    new_link = f" · {_saropa_com_link(version)}"
-    if _SAROPA_LINK_RE.search(line):
-        # Stale or current saropa.com link: re-point it (idempotent when current).
-        new_line = _SAROPA_LINK_RE.sub(lambda _m: new_link, line, count=1)
+    line = summary_match.group(0)
+
+    # Strip the legacy [log] link together with its trailing separator so no
+    # orphaned ` · ` is left between the summary text and the saropa.com link.
+    new_line = re.sub(_LOG_LINK_RE.pattern + r'(?:[ \t]*·[ \t]*)?', '', line)
+    # Clean any leftover separator at either end, then collapse double spaces
+    # introduced by the removal.
+    new_line = re.sub(r'[ \t]*·[ \t]*$', '', new_line)
+    new_line = re.sub(r'^[ \t]*·[ \t]*', '', new_line)
+    new_line = re.sub(r'  +', ' ', new_line)
+
+    new_link = _saropa_com_link(version)
+    # Match the link alone (without its optional separator) so the surrounding
+    # text keeps its own spacing; any old ` · ` prefix is dropped first.
+    new_line = re.sub(r'[ \t]*·[ \t]*(?=\[saropa\.com\])', ' ', new_line)
+    saropa_match = re.search(r'\[saropa\.com\]\([^)]*\)', new_line)
+    if saropa_match:
+        # Present (current or stale): re-point it, idempotent when current.
+        new_line = (
+            new_line[:saropa_match.start()] + new_link + new_line[saropa_match.end():]
+        )
     else:
-        # No saropa.com link yet: append right after the [log] link.
-        log_len = log_match.end() - log_match.start()
-        new_line = line[:log_len] + new_link + line[log_len:]
+        # Absent: append at the end of the summary line.
+        new_line = new_line.rstrip() + ' ' + new_link
 
-    section = section[:log_match.start()] + new_line + section[line_end:]
+    # A line that was only a legacy link leaves a leading space; trim it.
+    new_line = new_line.strip()
+
+    section = section[:summary_match.start()] + new_line + section[summary_match.end():]
     return content[:head.end()] + section + content[end:]
 
 
@@ -541,8 +561,8 @@ def _stamp_changelog(
     # Clean up triple+ blank lines
     updated = re.sub(r'\n{3,}', '\n\n', updated)
 
-    # Ensure the stamped release's [log] line also carries the saropa.com
-    # backlink (new two-link format). Idempotent, so a second stamp of the
+    # Ensure the stamped release's summary line carries the saropa.com
+    # link (standalone format; legacy [log] links are stripped). Idempotent, so a second stamp of the
     # same version still hits the no-op check below.
     updated = _ensure_saropa_link(updated, version)
 

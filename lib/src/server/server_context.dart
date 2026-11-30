@@ -753,9 +753,7 @@ final class ServerContext {
     // Only the first few lines are scanned: the user frame (if any) is near
     // the top, and stringifying + regexing the whole trace was the cost.
     final lines = stack.toString().split('\n');
-    final head = lines
-        .take(_maxCallerFramesScanned)
-        .join('\n');
+    final head = lines.take(_maxCallerFramesScanned).join('\n');
 
     for (final match in framePattern.allMatches(head)) {
       // Defensive `?? ''` over `!`: the regex's capture groups are

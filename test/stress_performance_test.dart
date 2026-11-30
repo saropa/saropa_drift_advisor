@@ -144,9 +144,7 @@ void main() {
       // insert; 10 000 inserts must stay well inside a generous wall-clock
       // budget (ListQueue removeFirst is O(1)).
       test('recording 10000 timings stays under wall-clock budget', () {
-        final ctx = ServerContext(
-          query: (_) async => <Map<String, dynamic>>[],
-        );
+        final ctx = ServerContext(query: (_) async => <Map<String, dynamic>>[]);
         final sw = Stopwatch()..start();
         for (int i = 0; i < 10000; i++) {
           ctx.recordTiming(sql: 'S$i', durationMs: 1, rowCount: 0);

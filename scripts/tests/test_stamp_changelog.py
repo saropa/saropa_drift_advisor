@@ -32,13 +32,16 @@ def _make_config(changelog_path: str = "CHANGELOG.md") -> SimpleNamespace:
 
 
 # A changelog that has already been stamped: no [Unreleased], just [2.17.6].
-# This is what the file looks like after the first target stamps it.
+# Includes a summary line with the saropa.com link so _ensure_saropa_link is a
+# no-op — this is what the file looks like after the first target stamps it.
 _ALREADY_STAMPED = """\
 # Changelog
 
 ---
 
 ## [2.17.6]
+
+Minor fixes and improvements. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v2-17-6)
 
 ### Added
 - Something cool
@@ -192,9 +195,10 @@ def _written_text(m: MagicMock) -> str:
 
 
 class TestSaropaComLink(unittest.TestCase):
-    """Stamping must emit the saropa.com backlink after the [log] link."""
+    """Stamping must emit a standalone saropa.com link on each version's summary line."""
 
-    _LOG = "[log](https://github.com/saropa/saropa_drift_advisor/blob/v4.5.1/CHANGELOG.md)"
+    # Legacy link format: only used as test input to verify it gets stripped.
+    _LOG ="[log](https://github.com/saropa/saropa_drift_advisor/blob/v4.5.1/CHANGELOG.md)"
     _SAROPA = "[saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-5-1)"
 
     def test_anchor_format_dots_to_hyphens(self) -> None:
@@ -231,19 +235,40 @@ class TestSaropaComLink(unittest.TestCase):
 
     @patch("modules.checks_version.ok")
     def test_stamp_appends_saropa_link(self, mock_ok: MagicMock) -> None:
-        """A [log]-only summary line gains ' · [saropa.com](...)' when stamped."""
+        """A legacy [log]-only summary line is stripped and gains the saropa.com link."""
         config = _make_config("/fake/CHANGELOG.md")
+        # Legacy input: the [log] link must not survive stamping.
         src = f"# Changelog\n\n## [Unreleased]\n\nSummary. {self._LOG}\n\n- item\n"
         m = mock_open(read_data=src)
         with patch("builtins.open", m):
             self.assertTrue(_stamp_changelog("4.5.1", config))
-        self.assertIn(f"{self._LOG} · {self._SAROPA}", _written_text(m))
+        written = _written_text(m)
+        # Legacy [log] link must be stripped; only the saropa.com link remains
+        self.assertNotIn("[log]", written)
+        self.assertIn(self._SAROPA, written)
+
+    @patch("modules.checks_version.ok")
+    def test_stamp_strips_legacy_log_link(self, mock_ok: MagicMock) -> None:
+        """A legacy line with both [log] and [saropa.com] must lose the [log] link."""
+        config = _make_config("/fake/CHANGELOG.md")
+        # Input: legacy format with both links
+        src = f"# Changelog\n\n## [Unreleased]\n\nSummary. {self._LOG} · {self._SAROPA}\n\n- item\n"
+        m = mock_open(read_data=src)
+        with patch("builtins.open", m):
+            self.assertTrue(_stamp_changelog("4.5.1", config))
+        written = _written_text(m)
+        # Legacy [log] link and separator must be stripped
+        self.assertNotIn("[log]", written)
+        self.assertNotIn(" · ", written)
+        # Saropa.com link must remain
+        self.assertIn(self._SAROPA, written)
 
     @patch("modules.checks_version.ok")
     def test_stamp_with_both_links_is_noop(self, mock_ok: MagicMock) -> None:
-        """An already two-link, stamped section must not be rewritten."""
+        """An already-stamped section with only the saropa.com link must not be rewritten."""
         config = _make_config("/fake/CHANGELOG.md")
-        src = f"# Changelog\n\n## [4.5.1]\n\nSummary. {self._LOG} · {self._SAROPA}\n"
+        # New format (no legacy [log] link) is the true no-op case.
+        src = f"# Changelog\n\n## [4.5.1]\n\nSummary. {self._SAROPA}\n"
         m = mock_open(read_data=src)
         with patch("builtins.open", m):
             self.assertTrue(_stamp_changelog("4.5.1", config))
@@ -253,7 +278,8 @@ class TestSaropaComLink(unittest.TestCase):
     def test_rename_repoints_saropa_anchor(self, mock_fix: MagicMock) -> None:
         """Renaming 4.5.1 -> 4.5.2 must update the saropa.com anchor too."""
         config = _make_config("/fake/CHANGELOG.md")
-        src = f"# Changelog\n\n## [4.5.1]\n\nSummary. {self._LOG} · {self._SAROPA}\n"
+        # New format: only the standalone saropa.com link exists.
+        src = f"# Changelog\n\n## [4.5.1]\n\nSummary. {self._SAROPA}\n"
         m = mock_open(read_data=src)
         with patch("builtins.open", m):
             self.assertTrue(_update_changelog_version("4.5.1", "4.5.2", config))
