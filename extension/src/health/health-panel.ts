@@ -16,6 +16,7 @@ import { buildHealthHtml } from './health-html';
 import { readAdvisorSession } from '../refactoring/refactoring-advisor-state';
 import { HealthScorer } from './health-scorer';
 import { secureWebviewHtml } from '../webview-csp';
+import { webviewMessageHandler } from '../webview-message-handler';
 
 /**
  * Command-id prefix this panel may run on a webview's request. The webview
@@ -78,7 +79,9 @@ export class HealthPanel {
       () => this._dispose(), null, this._disposables,
     );
     this._panel.webview.onDidReceiveMessage(
-      (msg) => this._handleMessage(msg),
+      // Wrapped so a failure in the now-async handler (refresh, clipboard)
+      // shows an error toast instead of an unhandled rejection.
+      webviewMessageHandler((msg) => this._handleMessage(msg), 'Health score'),
       null,
       this._disposables,
     );
@@ -100,18 +103,20 @@ export class HealthPanel {
     ));
   }
 
-  private _handleMessage(
+  // Async so refresh/clipboard promises are awaited and their rejections reach
+  // webviewMessageHandler rather than being dropped.
+  private async _handleMessage(
     msg: { command: string; id?: string; actionCommand?: string; args?: unknown },
-  ): void {
+  ): Promise<void> {
     switch (msg.command) {
       case 'refresh':
-        this._refresh();
+        await this._refresh();
         break;
       case 'openCommand':
         void this._runPanelCommand(msg.id);
         break;
       case 'copyReport':
-        vscode.env.clipboard.writeText(
+        await vscode.env.clipboard.writeText(
           JSON.stringify(this._score, null, 2),
         );
         break;

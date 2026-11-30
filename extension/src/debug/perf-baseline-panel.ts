@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import type { PerfBaselineStore, IPerfBaseline } from './perf-baseline-store';
 import { buildPerfBaselineHtml } from './perf-baseline-html';
 import { secureWebviewHtml } from '../webview-csp';
+import { webviewMessageHandler } from '../webview-message-handler';
 
 /** Singleton panel showing performance baselines in a rich table. */
 export class PerfBaselinePanel {
@@ -47,7 +48,9 @@ export class PerfBaselinePanel {
       () => this._dispose(), null, this._disposables,
     );
     this._panel.webview.onDidReceiveMessage(
-      (msg) => this._handleMessage(msg),
+      // Wrapped so a rejected async case shows an error toast instead of an
+      // unhandled rejection.
+      webviewMessageHandler((msg) => this._handleMessage(msg), 'Performance baselines'),
       null,
       this._disposables,
     );

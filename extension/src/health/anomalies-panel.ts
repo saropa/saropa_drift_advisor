@@ -18,6 +18,7 @@ import {
 import { buildAnomaliesHtml } from './anomalies-html';
 import { buildSuiteSectionFor, executeSuiteFix } from '../suite/suite-notes-html';
 import { secureWebviewHtml } from '../webview-csp';
+import { webviewMessageHandler } from '../webview-message-handler';
 
 /** Builds the related-suite-findings section for a set of anomalies (plan 67 R3). */
 function suiteSectionForAnomalies(anomalies: Anomaly[]): Promise<string> {
@@ -78,7 +79,9 @@ export class AnomaliesPanel {
       () => this._dispose(), null, this._disposables,
     );
     this._panel.webview.onDidReceiveMessage(
-      (msg) => this._handleMessage(msg),
+      // Wrapped so a rejected async case (e.g. suiteFix) shows an error toast
+      // instead of an unhandled rejection that looks like silent success.
+      webviewMessageHandler((msg) => this._handleMessage(msg), 'Anomalies'),
       null,
       this._disposables,
     );

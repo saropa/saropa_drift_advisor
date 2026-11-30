@@ -16,6 +16,7 @@ import {
 import { buildIndexSuggestionsHtml } from './index-suggestions-html';
 import { buildSuiteSectionFor, executeSuiteFix } from '../suite/suite-notes-html';
 import { secureWebviewHtml } from '../webview-csp';
+import { webviewMessageHandler } from '../webview-message-handler';
 
 /** Singleton panel showing index suggestions in a rich table. */
 export class IndexSuggestionsPanel {
@@ -71,7 +72,9 @@ export class IndexSuggestionsPanel {
       () => this._dispose(), null, this._disposables,
     );
     this._panel.webview.onDidReceiveMessage(
-      (msg) => this._handleMessage(msg),
+      // Wrapped so a failed export write or clipboard copy shows an error
+      // toast instead of an unhandled rejection that looks like success.
+      webviewMessageHandler((msg) => this._handleMessage(msg), 'Index suggestions'),
       null,
       this._disposables,
     );

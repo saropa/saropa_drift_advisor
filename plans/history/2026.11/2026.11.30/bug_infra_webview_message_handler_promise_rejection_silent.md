@@ -1,6 +1,6 @@
 # BUG: Async webview message handlers are invoked with no rejection handling, so a failed export or clipboard write is silent
 
-**Status: Open**
+**Status: Fixed**
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -296,3 +296,16 @@ the behavior for free rather than each re-deciding.
   written.
 - Frequency: only on the failure paths (permissions, disk, clipboard
   contention), but 100 % silent when they occur.
+
+## Changes Made
+
+- Added `extension/src/webview-message-handler.ts` exporting `webviewMessageHandler(handle, label)`. It runs the handler synchronously and reports a sync throw or async rejection through `vscode.window.showErrorMessage('<label>: <message>')`. It lives in its own module because `webview-csp.ts` is vscode-free and tested without the host.
+- Wrapped the `onDidReceiveMessage` listener in the Health, Anomalies, Index Suggestions and Perf Baseline panels.
+- `health-panel.ts`: `_handleMessage` is now async. It awaits `_refresh()` and the clipboard write, which were previously fire-and-forget.
+- Added `extension/src/test/webview-message-handler.test.ts` (async reject, sync throw, success).
+
+## Finish Report (2026-11-30)
+
+The four named panels dropped the promise returned by async message handlers, so failures such as a rejected `fs.writeFile` or clipboard write produced no user-visible outcome. A shared wrapper now converts failures into error toasts. Verification: `tsc` clean; mocha full suite 3412 passing, 0 failing.
+
+Known remaining scope: about 35 other panels use the same `(msg) => this._handleMessage(msg)` shape. Those whose handlers are async have the same latent defect and can adopt the helper.
