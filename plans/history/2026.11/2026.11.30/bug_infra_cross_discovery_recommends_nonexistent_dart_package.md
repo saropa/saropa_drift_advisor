@@ -1,6 +1,6 @@
 # BUG: Suite cross-discovery keys the Log Capture recommendation on a Dart package that does not exist
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Extension
@@ -196,7 +196,7 @@ A false assumption baked into the data model: `SiblingTool.package` presumes eve
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+Implemented option 1: `SiblingTool.package` became `packages: readonly string[]` (any match triggers); the Log Capture entry now triggers on `drift`, `drift_dev`, `moor`. Regression tests added in `extension/src/test/cross-discovery.test.ts`. The `host.suite.recommend.logCapture` string still says "uses the Saropa Capture package"; wording not changed.
 
 Suggested shape:
 

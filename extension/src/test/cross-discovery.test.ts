@@ -44,6 +44,28 @@ describe('pubspecDeclaresPackage', () => {
   });
 });
 
+describe('recommendableSiblings (Log Capture trigger)', () => {
+  const none = (): boolean => false;
+
+  // Regression: the entry used to key on a nonexistent `saropa_log_capture`
+  // package and could never fire from a real pubspec.
+  it('offers Log Capture for a Drift app without saropa_log_capture', () => {
+    const out = recommendableSiblings(
+      'dependencies:\n  drift: ^2.31.0\n  sqlite3: ^2.4.6\n',
+      none,
+      none,
+    );
+    assert.deepStrictEqual(out.map((s) => s.extensionId), ['saropa.saropa-log-capture']);
+  });
+
+  it('offers Log Capture for drift_dev or moor alone', () => {
+    for (const dep of ['drift_dev', 'moor']) {
+      const out = recommendableSiblings(`dev_dependencies:\n  ${dep}: ^1.0.0\n`, none, none);
+      assert.strictEqual(out.length, 1, dep);
+    }
+  });
+});
+
 describe('recommendableSiblings', () => {
   const none = (): boolean => false;
 

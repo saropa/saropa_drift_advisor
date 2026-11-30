@@ -18,8 +18,12 @@ import { CAPTURE_EXTENSION_ID } from './suite-extension-ids';
 
 /** A sibling tool recommendable when its package is used but its extension is absent. */
 interface SiblingTool {
-  /** Dart package name to look for in pubspec.yaml. */
-  package: string;
+  /**
+   * Dart package names whose presence in pubspec.yaml signals adoption; ANY one
+   * matching is enough. A list because editor-only tools (Log Capture) ship no
+   * pub package of their own, so their trigger is the packages they serve.
+   */
+  packages: readonly string[];
   /** VS Code extension id to check for and install. */
   extensionId: string;
   /** globalState key — recommended at most once, ever. */
@@ -30,13 +34,17 @@ interface SiblingTool {
 
 const SIBLINGS: readonly SiblingTool[] = [
   {
-    package: 'saropa_lints',
+    packages: ['saropa_lints'],
     extensionId: 'saropa.saropa-lints',
     gateKey: 'suite.crossRecommend.saropa-lints',
     messageKey: 'host.suite.recommend.lints',
   },
   {
-    package: 'saropa_log_capture',
+    // BUG FIX: Log Capture is a pure TypeScript extension with no pub package, so
+    // keying on `saropa_log_capture` made this entry unreachable. Trigger on the
+    // Drift packages instead — the same signal Log Capture uses for its own Drift
+    // adapter recommendation.
+    packages: ['drift', 'drift_dev', 'moor'],
     // The published ID; the v9.8.0 Saropa Capture rename changed only the display name.
     extensionId: CAPTURE_EXTENSION_ID,
     gateKey: 'suite.crossRecommend.saropa-log-capture',
@@ -71,7 +79,7 @@ export function recommendableSiblings(
 ): SiblingTool[] {
   return SIBLINGS.filter(
     (s) =>
-      pubspecDeclaresPackage(pubspecText, s.package)
+      s.packages.some((pkg) => pubspecDeclaresPackage(pubspecText, pkg))
       && !isInstalled(s.extensionId)
       && !isGated(s.gateKey),
   );
