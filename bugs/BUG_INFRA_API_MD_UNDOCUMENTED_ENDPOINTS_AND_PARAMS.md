@@ -1,6 +1,6 @@
 # BUG: `doc/API.md` omits `GET /api/compare/{id}`, the `?slowThresholdMs=` parameter, and points at a file that no longer holds the code
 
-**Status: Partially Fixed**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Documentation / Server
@@ -244,9 +244,12 @@ grep -c "slowThresholdMs" lib/src/server/performance_handler.dart   # 5
 
 - **Fix Sketch item 1 (`GET /api/compare/{id}` section):** The router's prefix match (`pathApiComparePrefix`) routes all `/api/compare/*` paths to `handleCompareReport`, but the handler (`compare_handler.dart:45-46`) explicitly rejects anything that isn't exactly `/api/compare/report` with a 404. There is no working `GET /api/compare/{id}` endpoint — the router comment is misleading but the behaviour is correct. No doc section added.
 - **Fix Sketch item 4 (dead `pathApiCompareReport` constant):** The constant IS used — `compare_handler.dart:45-46` references it to validate the exact path. The bug's `grep` searched only `router.dart` and missed the handler. No change needed.
-- **Fix Sketch item 5 (doc gate script):** Out of scope for a doc fix; deferred.
 
 ---
+
+### Added (doc gate)
+
+5. **Doc drift gate:** `scripts/check_api_doc_endpoint_parity.py` compares routed `/api/...` constants in `server_constants.dart` against `### METHOD /api/...` headings in `doc/API.md` and exits 1 on any undocumented routed path. Exemptions (`/api/dvr/pause`, `/api/compare/`) carry reasons. Currently passes (55 headings). Standalone script; not yet invoked from `publish.py`.
 
 ## Finish Report (2026-09-07)
 
@@ -267,7 +270,7 @@ Item 5 of the fix sketch (a CI doc-drift gate comparing routed vs. documented `/
 ## Impact
 
 - **Who is affected:** third-party integrators and the sibling-extension consumers the README points at `doc/API.md`.
-- **What is blocked:** discovering the threshold parameter (which is the fix path for `bugs/BUG_INFRA_SLOW_QUERY_THRESHOLD_DEFAULT_MISMATCH.md`) and the per-snapshot compare route.
+- **What is blocked:** discovering the threshold parameter (which is the fix path for `plans/history/2026.11/2026.11.30/BUG_INFRA_SLOW_QUERY_THRESHOLD_DEFAULT_MISMATCH.md`) and the per-snapshot compare route.
 - **Data risk:** none.
 - **Frequency:** continuous.
 
