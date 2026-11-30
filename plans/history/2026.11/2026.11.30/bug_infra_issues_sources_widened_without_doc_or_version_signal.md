@@ -1,6 +1,6 @@
 # BUG: `/api/issues` grew two new `source` values and a new `sources` filter token with no doc update and no version signal — the documented consumer mislabels them
 
-**Status: Open**
+**Status: Fixed (doc half; Lints consumer fix tracked in saropa_lints)**
 
 Created: 2026-09-02
 Component: Server (contract) + Documentation
@@ -242,7 +242,7 @@ An enum-like string field was widened twice without a documentation checklist co
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+Fixed items 1 and 2 in `doc/API.md`: prose and `sources` row list all four sources/tokens; added "source values are additive" note. Items 3 (health payload source list) and 4 (saropa_lints companion bug) not done here.
 
 Suggested shape:
 
@@ -265,3 +265,13 @@ Suggested shape:
 - What is blocked: correct labeling and suppression of orphan-table and soft-relationship findings in the Lints-only configuration; discovery of the `?sources=soft-relationships` filter by anyone reading the documentation.
 - Data risk: none.
 - Frequency: every orphan-table and soft-relationship finding, whenever Advisor's own extension is not active.
+
+---
+
+## Finish Report (2026-11-30)
+
+Defect: `doc/API.md` described three `/api/issues` sources in the prose and the `sources` parameter row, while the server emits and accepts four, and the field table already listed four. The document contradicted itself, and nothing told consumers the value set can grow.
+
+Changed: the `GET /api/issues` prose and the `sources` row now list all four sources and tokens (`soft-relationships` added). Added a note that `source` values are additive without a `schemaVersion` bump and that consumers must treat unknown values as "other".
+
+Not done here: echoing the supported source list in the health payload (item 3), and the companion bug in saropa_lints (item 4). Both are out of scope for this fix. Docs only, so no tests ran.

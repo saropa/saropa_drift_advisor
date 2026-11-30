@@ -1434,7 +1434,9 @@ The check is **report-only**: it suggests a `DROP TABLE` but never executes it. 
 
 ### `GET /api/issues`
 
-Returns a single merged list of index suggestions, data-quality anomalies, and orphan physical tables in a stable issue shape. Intended for IDE integrations (e.g. Saropa Lints) and scripts that want one request instead of calling `GET /api/index-suggestions`, `GET /api/analytics/anomalies`, and `GET /api/analytics/orphan-tables` separately.
+Returns a single merged list of index suggestions, data-quality anomalies, orphan physical tables, and inferred (soft) relationships in a stable issue shape. Intended for IDE integrations (e.g. Saropa Lints) and scripts that want one request instead of calling `GET /api/index-suggestions`, `GET /api/analytics/anomalies`, `GET /api/analytics/orphan-tables`, and `GET /api/issues/soft-relationships` separately.
+
+> **`source` values are additive.** New `source` values (and matching `sources` filter tokens) may be added without a `schemaVersion` bump. Consumers must treat an unrecognized `source` as "other" rather than folding it into a known bucket such as "anomaly". The current set is `index-suggestion`, `anomaly`, `orphan-table`, `soft-relationship`.
 
 The list is wrapped in the **Saropa Diagnostic Envelope** — the shared cross-tool protocol used across Saropa Lints, Saropa Drift, and Saropa Capture. The envelope adds top-level `schemaVersion`, `producer`, and `generatedAt`, and each issue carries `id`, `category`, and `title` in addition to its existing fields. The envelope is **additive**: every previously documented field is unchanged, so existing consumers need no update.
 
@@ -1442,7 +1444,7 @@ The list is wrapped in the **Saropa Diagnostic Envelope** — the shared cross-t
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
-| `sources` | string (optional) | all | Comma-separated: `index-suggestions`, `anomalies`, `orphan-tables`. When present, only issues from the listed sources are included. Example: `?sources=anomalies` returns only anomaly issues. An unrecognized value falls back to all sources rather than an empty result. |
+| `sources` | string (optional) | all | Comma-separated: `index-suggestions`, `anomalies`, `orphan-tables`, `soft-relationships`. When present, only issues from the listed sources are included. Example: `?sources=anomalies` returns only anomaly issues. An unrecognized value falls back to all sources rather than an empty result. |
 
 **Response** `200 OK`
 
