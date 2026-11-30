@@ -11,6 +11,9 @@ export const SUITE_COMMAND_PREFIXES: readonly string[] = [
   // Renamed from saropaCapture. in v9.8.0 (old IDs are aliased by the extension,
   // but only the new prefix is canonical).
   'saropaCapture.',
+  // Saropa Translate's public deep links (openFinding, openProject, openPage,
+  // prepareRun); none of them starts a translation run.
+  'saropaTranslate.',
 ];
 
 /** True when [command] is a non-empty string under an allowed suite prefix. */

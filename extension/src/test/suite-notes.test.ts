@@ -6,6 +6,7 @@ import * as assert from 'assert';
 import { resetMocks, commands } from './vscode-mock';
 import { isAllowedSuiteCommand } from '../suite/suite-diagnostics';
 import {
+  suiteSourceLabel,
   renderSuiteFixButton,
   renderSuiteNotesSection,
   executeSuiteFix,
@@ -16,6 +17,11 @@ describe('isAllowedSuiteCommand', () => {
     assert.ok(isAllowedSuiteCommand('driftViewer.openTable'));
     assert.ok(isAllowedSuiteCommand('saropaLints.explainRule'));
     assert.ok(isAllowedSuiteCommand('saropaCapture.openSignal'));
+    assert.ok(isAllowedSuiteCommand('saropaTranslate.openFinding'));
+  });
+
+  it('rejects a lookalike prefix without the dot', () => {
+    assert.ok(!isAllowedSuiteCommand('saropaTranslateX.openFinding'));
   });
 
   it('rejects other commands and non-strings', () => {
@@ -93,5 +99,18 @@ describe('executeSuiteFix', () => {
   it('refuses an allowed-but-unregistered command', async () => {
     const ok = await executeSuiteFix({ fixCommand: 'driftViewer.notRegistered', fixArgs: [] });
     assert.strictEqual(ok, false);
+  });
+});
+
+describe('suiteSourceLabel', () => {
+  it('names every suite producer, including Saropa Translate', () => {
+    assert.strictEqual(suiteSourceLabel('lints'), 'Saropa Lints');
+    assert.strictEqual(suiteSourceLabel('log-capture'), 'Saropa Capture');
+    assert.strictEqual(suiteSourceLabel('advisor'), 'Saropa Drift');
+    assert.strictEqual(suiteSourceLabel('translate'), 'Saropa Translate');
+  });
+
+  it('passes an unknown producer through unchanged', () => {
+    assert.strictEqual(suiteSourceLabel('future-tool'), 'future-tool');
   });
 });

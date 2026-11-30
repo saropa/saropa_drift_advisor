@@ -9,7 +9,7 @@
 /** One diagnostic from a sibling tool's envelope (plan 67 §2.1). */
 export interface SuiteDiagnostic {
   id?: string;
-  /** Producing tool: 'lints' | 'log-capture' | 'advisor'. Filled from the file when absent. */
+  /** Producing tool: 'lints' | 'log-capture' | 'advisor' | 'translate'. Filled from the file when absent. */
   source?: string;
   severity?: string;
   category?: string;

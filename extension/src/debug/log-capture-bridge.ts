@@ -16,6 +16,7 @@ import type {
 import { getLogMode } from './log-capture-utils';
 import { buildSessionEndContributions } from './log-capture-session-builder';
 import type { LogCaptureApi } from './log-capture-api-types';
+import { CAPTURE_EXTENSION_ID, CAPTURE_FUTURE_EXTENSION_ID } from '../suite/suite-extension-ids';
 export type {
   DriftAdvisorMetaPayload,
   DriftAdvisorSidecar,
@@ -51,9 +52,11 @@ export class LogCaptureBridge {
     this._client = client;
     this._options = options;
 
-    // Renamed from saropa.saropa-log-capture in v9.8.0; the new extension does not
-    // register under the old ID, so the old lookup returned undefined silently.
-    const ext = vscode.extensions.getExtension('saropa.saropa-capture');
+    // Saropa Capture kept its published ID saropa.saropa-log-capture through the
+    // v9.8.0 display rename; saropa.saropa-capture is only its planned future ID
+    // (Capture plan 126), so look up the published ID first and the future one second.
+    const ext = vscode.extensions.getExtension(CAPTURE_EXTENSION_ID)
+      ?? vscode.extensions.getExtension(CAPTURE_FUTURE_EXTENSION_ID);
     if (!ext) return;
 
     this._api = ext.isActive
