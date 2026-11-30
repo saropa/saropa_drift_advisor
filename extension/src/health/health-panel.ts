@@ -17,6 +17,16 @@ import { readAdvisorSession } from '../refactoring/refactoring-advisor-state';
 import { HealthScorer } from './health-scorer';
 import { secureWebviewHtml } from '../webview-csp';
 
+/**
+ * Command-id prefix this panel may run on a webview's request. The webview
+ * renders database-derived text; the CSP stops injected <script> but NOT
+ * injected data-* attributes (health-html's own click listener reads
+ * dataset.actionCommand off whatever element was clicked). Without this
+ * allow-list an escaping miss in a table name or finding message becomes
+ * arbitrary command execution instead of an inert rendering bug.
+ */
+const HEALTH_COMMAND_PREFIX = 'driftViewer.';
+
 /** Singleton panel showing the database health score dashboard. */
 export class HealthPanel {
   private static _currentPanel: HealthPanel | undefined;
@@ -98,9 +108,7 @@ export class HealthPanel {
         this._refresh();
         break;
       case 'openCommand':
-        if (msg.id) {
-          vscode.commands.executeCommand(msg.id);
-        }
+        void this._runPanelCommand(msg.id);
         break;
       case 'copyReport':
         vscode.env.clipboard.writeText(
@@ -108,9 +116,7 @@ export class HealthPanel {
         );
         break;
       case 'executeAction':
-        if (msg.actionCommand) {
-          vscode.commands.executeCommand(msg.actionCommand, msg.args);
-        }
+        void this._runPanelCommand(msg.actionCommand, msg.args);
         break;
       case 'saveSnapshot': {
         const entry = this._historyStore.save(this._score);
@@ -130,6 +136,32 @@ export class HealthPanel {
         );
         break;
       }
+    }
+  }
+
+  /**
+   * Runs a command id requested by the webview only if it is a string under
+   * the driftViewer. prefix AND actually registered (mirrors executeSuiteFix).
+   * Rejections are logged so a legitimate new action that forgets the prefix
+   * fails loudly in the console rather than silently doing nothing.
+   * [args] arrives as JSON from the webview; it is omitted when absent so
+   * commands never receive a spurious undefined argument.
+   */
+  private async _runPanelCommand(id: unknown, args?: unknown): Promise<void> {
+    if (typeof id !== 'string' || !id.startsWith(HEALTH_COMMAND_PREFIX)) {
+      console.warn(`[HealthPanel] Rejected webview command outside ${HEALTH_COMMAND_PREFIX}*:`, id);
+      return;
+    }
+    const registered = await vscode.commands.getCommands(true);
+    if (!registered.includes(id)) {
+      console.warn(`[HealthPanel] Rejected unregistered webview command: ${id}`);
+      return;
+    }
+    // undefined args must not become an explicit extra argument.
+    if (args === undefined) {
+      await vscode.commands.executeCommand(id);
+    } else {
+      await vscode.commands.executeCommand(id, args);
     }
   }
 

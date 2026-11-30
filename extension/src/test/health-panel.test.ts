@@ -5,7 +5,7 @@
 import * as assert from 'assert';
 import * as sinon from 'sinon';
 import { HealthPanel } from '../health/health-panel';
-import { resetMocks, createdPanels, clipboardMock, MockMemento } from './vscode-mock';
+import { resetMocks, createdPanels, clipboardMock, MockMemento, commands } from './vscode-mock';
 import { makeClient, makeHistoryStore } from './fixtures/health-test-fixtures';
 
 describe('HealthPanel', () => {
@@ -62,5 +62,44 @@ describe('HealthPanel', () => {
     clipboardMock.reset();
     createdPanels[0].webview.simulateMessage({ command: 'copyReport' });
     assert.ok(clipboardMock.text.includes('"overall": 85'));
+  });
+
+  /** Opens a panel and returns it for message simulation. */
+  function openPanel() {
+    const score = { overall: 85, grade: 'B', metrics: [], recommendations: [] };
+    HealthPanel.createOrShow(score, makeClient(), makeHistoryStore(), new MockMemento());
+    return createdPanels[0];
+  }
+
+  /** Lets the async command guard settle. */
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it('runs registered driftViewer.* commands from executeAction', async () => {
+    const hits: unknown[][] = [];
+    commands.registerCommand('driftViewer.testOk', (...a: unknown[]) => { hits.push(a); });
+    openPanel().webview.simulateMessage({
+      command: 'executeAction', actionCommand: 'driftViewer.testOk', args: { t: 1 },
+    });
+    await flush();
+    assert.deepStrictEqual(hits, [[{ t: 1 }]]);
+  });
+
+  it('rejects non-driftViewer commands from executeAction and openCommand', async () => {
+    const hits: string[] = [];
+    commands.registerCommand('workbench.action.closeWindow', () => { hits.push('x'); });
+    const panel = openPanel();
+    panel.webview.simulateMessage({
+      command: 'executeAction', actionCommand: 'workbench.action.closeWindow',
+    });
+    panel.webview.simulateMessage({ command: 'openCommand', id: 'workbench.action.closeWindow' });
+    await flush();
+    assert.deepStrictEqual(hits, []);
+  });
+
+  it('ignores unregistered driftViewer.* ids and non-string ids', async () => {
+    const panel = openPanel();
+    panel.webview.simulateMessage({ command: 'openCommand', id: 'driftViewer.nope' });
+    panel.webview.simulateMessage({ command: 'openCommand', id: 42 });
+    await flush();
   });
 });

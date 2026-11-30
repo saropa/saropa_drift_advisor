@@ -1,6 +1,6 @@
 # BUG: Mutation before/after capture reads whole tables with `SELECT *` and retains them in a 500-event ring
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Server
@@ -148,7 +148,10 @@ that; the clause is whatever the caller wrote.
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+BLOB-safe select list and a 10k LIMIT had already landed. Remaining gaps closed in `lib/src/server/mutation_tracker.dart`:
+- Row cap lowered to `ServerConstants.mutationCaptureMaxRows` (100); queries read cap+1 rows, clip, and set `truncated` on `MutationRowSnapshots` / `MutationEvent` (emitted in JSON when true).
+- Ring evicts on an approximate byte budget (`ServerConstants.mutationEventsMaxBytes`, 8 MB) as well as `maxEvents`; newest event always kept.
+- Regression tests in `test/mutation_tracker_test.dart`.
 
 ---
 
@@ -164,3 +167,16 @@ that; the clause is whatever the caller wrote.
 - What is blocked: the mutations timeline becomes a liability rather than a feature on large tables.
 - Data risk: none directly; the connected app can be killed mid-write.
 - Frequency: any broad-predicate UPDATE/DELETE — common when clearing test data.
+
+---
+
+## Finish Report (2026-11-30)
+
+Scope: Dart server (`lib/`, `test/`). Mutation before/after capture was unbounded in practice: the 10k-row cap times 500 retained events had no memory ceiling, and clipped snapshots were not flagged.
+
+Changes:
+- `ServerConstants.mutationCaptureMaxRows` (100) and `mutationEventsMaxBytes` (8 MB) added as the single source for the new bounds.
+- `MutationTracker` reads cap+1 rows, clips, and sets `truncated` on `MutationRowSnapshots` and `MutationEvent` (JSON `truncated: true` only when set).
+- Ring eviction now also enforces the byte budget (JSON-length estimate per event); the newest event is always retained.
+
+Verification: `dart test test/mutation_tracker_test.dart` 5 passed (2 new); `dart analyze` on touched files: 0 issues. Extension consumers of `/api/mutations` were not changed; the new `truncated` field is additive and not yet displayed in the UI.

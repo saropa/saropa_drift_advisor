@@ -18,6 +18,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer' as developer;
 
 import 'blob_safe_select.dart';
@@ -36,10 +37,15 @@ final class MutationRowSnapshots {
   const MutationRowSnapshots({
     required this.beforeRows,
     required this.afterRows,
+    this.truncated = false,
   });
 
   final List<Map<String, dynamic>>? beforeRows;
   final List<Map<String, dynamic>>? afterRows;
+
+  /// True when a snapshot matched more than
+  /// [ServerConstants.mutationCaptureMaxRows] rows and was clipped.
+  final bool truncated;
 }
 
 final class MutationEvent {
@@ -51,6 +57,7 @@ final class MutationEvent {
     required this.timestamp,
     required this.beforeRows,
     required this.afterRows,
+    this.truncated = false,
   });
 
   final int id;
@@ -61,6 +68,10 @@ final class MutationEvent {
   final List<Map<String, dynamic>>? beforeRows;
   final List<Map<String, dynamic>>? afterRows;
 
+  /// True when before/after rows were clipped to the capture row cap, so the
+  /// UI can say the snapshot is partial rather than imply it is complete.
+  final bool truncated;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'type': type.name,
@@ -69,6 +80,7 @@ final class MutationEvent {
     'after': afterRows,
     'sql': sql,
     'timestamp': timestamp.toUtc().toIso8601String(),
+    if (truncated) 'truncated': true,
   };
 }
 
@@ -76,6 +88,11 @@ class MutationTracker {
   static const int maxEvents = 500;
 
   final List<MutationEvent> _events = [];
+
+  /// Approximate bytes of row data retained in [_events]; kept in step with
+  /// the list so the byte budget can be enforced without re-measuring.
+  int _retainedBytes = 0;
+  final Map<int, int> _eventBytes = {};
   final List<Completer<void>> _waiters = [];
   int _latestId = 0;
 
@@ -135,6 +152,8 @@ class MutationTracker {
     List<Map<String, dynamic>>? beforeRows;
     List<Map<String, dynamic>>? afterRows;
     int? maxRowidBefore;
+    // Set when any snapshot was clipped to the row cap.
+    var truncated = false;
 
     try {
       if (type == MutationType.insert) {
@@ -147,11 +166,13 @@ class MutationTracker {
         // extracted. We best-effort this; when parsing fails, before/after
         // remain null.
         if (whereClause != null) {
-          beforeRows = await _captureByWhere(
+          final before = await _captureByWhere(
             readQuery: readQuery,
             table: table,
             whereClause: whereClause,
           );
+          beforeRows = before?.rows;
+          truncated = truncated || (before?.truncated ?? false);
         }
       }
 
@@ -167,11 +188,13 @@ class MutationTracker {
         );
       } else {
         if (whereClause != null) {
-          afterRows = await _captureByWhere(
+          final after = await _captureByWhere(
             readQuery: readQuery,
             table: table,
             whereClause: whereClause,
           );
+          afterRows = after?.rows;
+          truncated = truncated || (after?.truncated ?? false);
         }
       }
     } on Object catch (error, stack) {
@@ -190,6 +213,7 @@ class MutationTracker {
         beforeRows: beforeRows,
         afterRows: afterRows,
         sql: sql,
+        truncated: truncated,
       );
       rethrow;
     }
@@ -200,8 +224,13 @@ class MutationTracker {
       beforeRows: beforeRows,
       afterRows: afterRows,
       sql: sql,
+      truncated: truncated,
     );
-    return MutationRowSnapshots(beforeRows: beforeRows, afterRows: afterRows);
+    return MutationRowSnapshots(
+      beforeRows: beforeRows,
+      afterRows: afterRows,
+      truncated: truncated,
+    );
   }
 
   /// Appends a [MutationEvent] built from the args, evicts oldest entries
@@ -213,6 +242,7 @@ class MutationTracker {
     required List<Map<String, dynamic>>? beforeRows,
     required List<Map<String, dynamic>>? afterRows,
     required String sql,
+    bool truncated = false,
   }) {
     final id = ++_latestId;
     final event = MutationEvent(
@@ -223,11 +253,22 @@ class MutationTracker {
       beforeRows: beforeRows,
       afterRows: afterRows,
       timestamp: DateTime.now(),
+      truncated: truncated,
     );
 
     _events.add(event);
-    if (_events.length > maxEvents) {
-      _events.removeRange(0, _events.length - maxEvents);
+    final bytes = _estimateBytes(beforeRows) + _estimateBytes(afterRows);
+    _eventBytes[id] = bytes;
+    _retainedBytes += bytes;
+
+    // Evict by entry count AND by byte budget: entry count alone let 500
+    // events each hold large row sets. The newest event is always kept so a
+    // single oversized mutation is still visible (it is already row-capped).
+    while (_events.length > 1 &&
+        (_events.length > maxEvents ||
+            _retainedBytes > ServerConstants.mutationEventsMaxBytes)) {
+      final evicted = _events.removeAt(0);
+      _retainedBytes -= _eventBytes.remove(evicted.id) ?? 0;
     }
 
     // Notify all waiters that at least one event was added.
@@ -237,7 +278,19 @@ class MutationTracker {
     _waiters.clear();
   }
 
-  static Future<List<Map<String, dynamic>>?> _captureByWhere({
+  /// Approximate retained size of [rows] as its JSON length; 0 when null.
+  /// Falls back to a per-row constant if a value cannot be JSON-encoded so
+  /// the budget still grows with row count.
+  static int _estimateBytes(List<Map<String, dynamic>>? rows) {
+    if (rows == null || rows.isEmpty) return 0;
+    try {
+      return jsonEncode(rows, toEncodable: (o) => o.toString()).length;
+    } on Object {
+      return rows.length * 1024;
+    }
+  }
+
+  static Future<_CapturedRows?> _captureByWhere({
     required DriftDebugQuery readQuery,
     required String table,
     required String whereClause,
@@ -256,8 +309,18 @@ class MutationTracker {
       );
       final sql =
           'SELECT $selectList FROM ${ServerUtils.quoteIdent(table)} '
-          'WHERE $whereClause LIMIT ${ServerConstants.maxSqlResultRows}';
-      return await readQuery(sql);
+          'WHERE $whereClause LIMIT ${ServerConstants.mutationCaptureMaxRows + 1}';
+      final rows = await readQuery(sql);
+      // Read cap + 1 rows: the extra row proves more matched, so the
+      // snapshot is clipped to the cap and flagged instead of silently
+      // looking complete.
+      if (rows.length > ServerConstants.mutationCaptureMaxRows) {
+        return _CapturedRows(
+          rows.sublist(0, ServerConstants.mutationCaptureMaxRows),
+          truncated: true,
+        );
+      }
+      return _CapturedRows(rows, truncated: false);
     } on Object catch (error, stack) {
       // Capture is optional; log and continue when snapshot reads fail.
       developer.log(
@@ -408,6 +471,14 @@ class MutationTracker {
     // Import escapes identifiers by doubling embedded quotes: "" -> "
     return raw.replaceAll('""', '"');
   }
+}
+
+/// Rows from a capped before/after read plus whether they were clipped.
+final class _CapturedRows {
+  const _CapturedRows(this.rows, {required this.truncated});
+
+  final List<Map<String, dynamic>> rows;
+  final bool truncated;
 }
 
 final class _ParsedMutation {

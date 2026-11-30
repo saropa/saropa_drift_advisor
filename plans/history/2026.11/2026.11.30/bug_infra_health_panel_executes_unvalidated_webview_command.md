@@ -1,6 +1,6 @@
 # BUG: Health panel executes any VS Code command id a webview message names, with no allow-list — defeating the CSP backstop for attribute injection
 
-**Status: Open**
+**Status: Closed**
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -300,7 +300,7 @@ worth folding in:
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+`HealthPanel._runPanelCommand` now gates openCommand and executeAction: string id, `driftViewer.` prefix, registered, rejections logged. Tests added in `extension/src/test/health-panel.test.ts`.
 
 ---
 

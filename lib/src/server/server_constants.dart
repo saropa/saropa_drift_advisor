@@ -50,6 +50,17 @@ abstract final class ServerConstants {
   /// enough that normal inspection queries are never clipped.
   static const int maxSqlResultRows = 10_000;
 
+  /// Maximum rows kept per before/after mutation snapshot. Far smaller than
+  /// [maxSqlResultRows] because up to 500 events are retained, each holding
+  /// two snapshots; a broad `UPDATE ... WHERE 1=1` must not pin whole tables.
+  /// Capture reads cap + 1 rows so truncation can be detected and flagged.
+  static const int mutationCaptureMaxRows = 100;
+
+  /// Approximate total bytes of before/after row data the mutation ring may
+  /// retain. Oldest events are evicted past this budget (the newest event is
+  /// always kept) so memory is bounded by size, not only by entry count.
+  static const int mutationEventsMaxBytes = 8 * 1024 * 1024;
+
   /// Rows fetched per page while streaming `GET /api/dump`. Only one page is
   /// resident at a time, so peak memory is bounded by page size rather than
   /// table size (the old dump held the whole database plus a second copy).
