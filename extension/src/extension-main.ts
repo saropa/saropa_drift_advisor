@@ -30,6 +30,7 @@ import * as vscode from 'vscode';
 import type { DriftAdvisorApi } from './log-capture-api';
 import { ts } from './extension-phase-utils';
 import { activateInner } from './extension-activate-inner';
+import { runDeactivationTasks } from './deactivation-tasks';
 
 // --- Public entry point ---
 /**
@@ -66,7 +67,12 @@ export function activate(context: vscode.ExtensionContext): DriftAdvisorApi | un
   }
 }
 
-/** Called when the extension is deactivated. */
-export function deactivate(): void {
-  return;
+/**
+ * Called when the extension is deactivated. Returning the promise is
+ * load-bearing: VS Code awaits a Thenable from deactivate(), the only point
+ * where async cleanup (removing the host discovery manifest so it cannot
+ * outlive the forwarded port) is guaranteed to finish before the host exits.
+ */
+export function deactivate(): Thenable<void> {
+  return runDeactivationTasks();
 }
