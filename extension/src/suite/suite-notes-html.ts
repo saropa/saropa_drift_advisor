@@ -32,6 +32,7 @@ export function suiteSourceLabel(source: string | undefined): string {
     case 'lints': return 'Saropa Lints';
     case 'log-capture': return 'Saropa Capture';
     case 'advisor': return 'Saropa Drift';
+    case 'translate': return 'Saropa Translate';
     default: return source ?? 'Saropa Suite';
   }
 }

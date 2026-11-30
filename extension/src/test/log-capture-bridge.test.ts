@@ -44,7 +44,7 @@ describe('LogCaptureBridge', () => {
         },
       };
 
-      extensions.setExtension('saropa.saropa-capture', {
+      extensions.setExtension('saropa.saropa-log-capture', {
         isActive: true,
         exports: fakeApi,
       });
@@ -232,7 +232,7 @@ describe('LogCaptureBridge', () => {
           return { dispose: () => {} };
         },
       };
-      extensions.setExtension('saropa.saropa-capture', {
+      extensions.setExtension('saropa.saropa-log-capture', {
         isActive: true,
         exports: fakeApi2,
       });

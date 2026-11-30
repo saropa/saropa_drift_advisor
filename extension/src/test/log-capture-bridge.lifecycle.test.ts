@@ -35,10 +35,40 @@ describe('LogCaptureBridge lifecycle', () => {
     bridge.writeConnectionEvent('test');
   });
 
+  it('connects under the published ID saropa.saropa-log-capture', async () => {
+    let registered = false;
+    extensions.setExtension('saropa.saropa-log-capture', {
+      isActive: true,
+      exports: {
+        writeLine: sinon.spy(),
+        insertMarker: sinon.spy(),
+        getSessionInfo: () => ({ isActive: true }),
+        registerIntegrationProvider: () => { registered = true; return { dispose: () => {} }; },
+      },
+    });
+    await bridge.init(fakeContext as any, client);
+    assert.strictEqual(registered, true);
+  });
+
+  it('falls back to the planned future ID saropa.saropa-capture', async () => {
+    let registered = false;
+    extensions.setExtension('saropa.saropa-capture', {
+      isActive: true,
+      exports: {
+        writeLine: sinon.spy(),
+        insertMarker: sinon.spy(),
+        getSessionInfo: () => ({ isActive: true }),
+        registerIntegrationProvider: () => { registered = true; return { dispose: () => {} }; },
+      },
+    });
+    await bridge.init(fakeContext as any, client);
+    assert.strictEqual(registered, true);
+  });
+
   it('becomes no-op after dispose', async () => {
     const writeLineSpy = sinon.spy();
 
-    extensions.setExtension('saropa.saropa-capture', {
+    extensions.setExtension('saropa.saropa-log-capture', {
       isActive: true,
       exports: {
         writeLine: writeLineSpy,

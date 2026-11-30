@@ -14,6 +14,7 @@
  */
 import * as vscode from 'vscode';
 import { t } from '../l10n';
+import { CAPTURE_EXTENSION_ID } from './suite-extension-ids';
 
 /** A sibling tool recommendable when its package is used but its extension is absent. */
 interface SiblingTool {
@@ -36,9 +37,8 @@ const SIBLINGS: readonly SiblingTool[] = [
   },
   {
     package: 'saropa_log_capture',
-    // Extension ID changed with the Saropa Capture rename (v9.8.0). gateKey keeps the
-    // old name on purpose so users who already dismissed the offer are not re-prompted.
-    extensionId: 'saropa.saropa-capture',
+    // The published ID; the v9.8.0 Saropa Capture rename changed only the display name.
+    extensionId: CAPTURE_EXTENSION_ID,
     gateKey: 'suite.crossRecommend.saropa-log-capture',
     messageKey: 'host.suite.recommend.logCapture',
   },

@@ -51,6 +51,20 @@ browse source on
 
 ---
 
+## [Unreleased]
+
+Saropa Drift now connects to Saropa Capture again, and recognizes Saropa Translate as a suite member.
+
+### Fixed
+
+- **The link to Saropa Capture was broken.** Drift looked for Capture under an ID that is not published, so slow-query lines, session headers and the install suggestion never reached Capture. Drift now finds Capture under its published ID.
+
+### Added
+
+- **Saropa Translate in the suite findings.** Findings that Saropa Translate leaves for the other Saropa tools are labeled with its name, and their action buttons can open Translate.
+
+---
+
 ## [4.5.1]
 
 Safer handling of unusual characters in exports, pasted data, search and generated rollback code, one fewer stray warning in projects that don't use Drift, and a behind-the-scenes cleanup. [log](https://github.com/saropa/saropa_drift_advisor/blob/v4.5.0/CHANGELOG.md)

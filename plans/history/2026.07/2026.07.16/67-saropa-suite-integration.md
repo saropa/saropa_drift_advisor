@@ -69,9 +69,9 @@ serializes that differently. This section defines the one shape they all produce
 ```jsonc
 {
   "id": "string",                 // stable, product-scoped id (dedupe key)
-  "source": "lints | advisor | log-capture",
+  "source": "lints | advisor | log-capture | translate",
   "severity": "error | warning | info",   // the triple saropa_lints already standardized on
-  "category": "drift | security | performance | crash | schema | data | a11y | other",
+  "category": "drift | security | performance | crash | schema | data | a11y | i18n | other",
   "title": "string",              // one line, human-facing, already-localized
   "detail": "string?",            // optional longer body
   "ruleId": "string?",            // lints rule id, advisor check id, or log-capture signal id
@@ -95,6 +95,10 @@ serializes that differently. This section defines the one shape they all produce
   "timestamp": "string?"          // ISO 8601, when the diagnostic is event-like
 }
 ```
+
+Additions on 2026-11-30 (additive, `schemaVersion` stays 1): source `translate` (Saropa Translate,
+`saropa.saropa-translate`, file `translate.json`) and category `i18n` (translation catalogs and
+strings that should be in one). Its deep links use the `saropaTranslate.` prefix.
 
 ### 2.2 Envelope
 
