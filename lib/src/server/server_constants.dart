@@ -50,6 +50,20 @@ abstract final class ServerConstants {
   /// enough that normal inspection queries are never clipped.
   static const int maxSqlResultRows = 10_000;
 
+  /// Rows fetched per page while streaming `GET /api/dump`. Only one page is
+  /// resident at a time, so peak memory is bounded by page size rather than
+  /// table size (the old dump held the whole database plus a second copy).
+  static const int dumpPageSize = 500;
+
+  /// Default and hard ceiling for rows written per table by `GET /api/dump`.
+  /// Matches the report endpoint's ceiling; `?maxRows=` may lower it but never
+  /// raise it above this value.
+  static const int dumpMaxRowsPerTable = 50_000;
+
+  /// Query parameter that opts BLOB columns into the dump (`?blobs=true`).
+  /// Off by default because a hex-expanded blob costs 4x its bytes in memory.
+  static const String queryParamBlobs = 'blobs';
+
   /// Poll interval during long-poll wait.
   static const Duration longPollCheckInterval = Duration(milliseconds: 300);
 
@@ -334,6 +348,9 @@ abstract final class ServerConstants {
 
   /// Literal `'false'` used to switch off optional report sections via the URL.
   static const String valueFalse = 'false';
+
+  /// Literal `'true'` used to opt in to optional URL behaviors (e.g. `?blobs=true`).
+  static const String valueTrue = 'true';
   static const String jsonKeyEnabled = 'enabled';
   static const String jsonKeyChangeDetection = 'changeDetection';
 

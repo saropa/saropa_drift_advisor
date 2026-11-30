@@ -247,7 +247,10 @@ Future<List<Map<String, dynamic>>> Function(String sql) mockQueryWithTables({
     }
 
     // SELECT * from table with LIMIT/OFFSET.
-    if (sql.startsWith('SELECT * FROM') && tableData != null) {
+    // The streaming dump projects explicit quoted columns ('SELECT "id", ...'),
+    // so match that shape as well as SELECT *.
+    if ((sql.startsWith('SELECT * FROM') || sql.startsWith('SELECT "')) &&
+        tableData != null) {
       for (final entry in tableData.entries) {
         if (sql.contains('"${entry.key}"')) {
           return entry.value;

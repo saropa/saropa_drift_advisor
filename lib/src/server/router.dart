@@ -835,7 +835,9 @@ final class Router {
     // GET /api/dump — full database content dump.
     if (path == ServerConstants.pathApiDump ||
         path == ServerConstants.pathApiDumpAlt) {
-      await _schema.sendFullDump(response, query);
+      // ?maxRows= lowers the per-table cap; ?blobs=true opts BLOBs back in.
+      // Both are parsed in SchemaHandler.sendFullDump from the request URI.
+      await _schema.sendFullDump(response, query, request.uri.queryParameters);
 
       return true;
     }

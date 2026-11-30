@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'blob_safe_select.dart';
 import 'server_constants.dart';
 import 'server_context.dart';
 import 'server_types.dart';
@@ -531,66 +532,168 @@ final class SchemaHandler {
     }
   }
 
-  /// Builds full dump SQL: schema + INSERT statements for every row.
-  Future<String> getFullDumpSql(DriftDebugQuery query) async {
-    final buffer = StringBuffer();
+  /// Streams the full dump (schema + INSERTs) into [out] one page at a time.
+  ///
+  /// Why: the previous implementation returned one `String` built from an
+  /// unbounded `SELECT *` per table (BLOBs hex-expanded to 4x their bytes),
+  /// then copied it again via `toString()`. A large or image-heavy database
+  /// OOM-killed the host app. Here at most [ServerConstants.dumpPageSize] rows
+  /// are resident, each table is capped at [maxRowsPerTable], and BLOB columns
+  /// are written as NULL unless [includeBlobs] is set.
+  ///
+  /// [onPageWritten] lets the HTTP caller flush the socket after each page so
+  /// written text does not accumulate in the response buffer.
+  Future<void> writeFullDump(
+    StringSink out,
+    DriftDebugQuery query, {
+    int maxRowsPerTable = ServerConstants.dumpMaxRowsPerTable,
+    bool includeBlobs = false,
+    Future<void> Function()? onPageWritten,
+  }) async {
+    // Clamp so a caller (or ?maxRows=) can never lift the safety ceiling.
+    final int cap = maxRowsPerTable.clamp(
+      1,
+      ServerConstants.dumpMaxRowsPerTable,
+    );
     final schema = await ServerUtils.getSchemaSql(query);
 
-    buffer.writeln(schema);
-    buffer.writeln('-- Data dump');
+    out.writeln(schema);
+    out.writeln('-- Data dump');
     final tables = await ServerUtils.getTableNames(query);
 
     for (final table in tables) {
-      // Quoted identifier (audit H2) — a raw "$table" interpolation lets a
-      // table name containing a double quote break out of the SQL string.
-      final dynamic raw = await query(
-        'SELECT * FROM ${ServerUtils.quoteIdent(table)}',
+      final quotedTable = ServerUtils.quoteIdent(table);
+      // Column metadata drives an explicit projection so BLOB columns can be
+      // replaced with NULL in SQL (their bytes never leave SQLite).
+      final columns = ServerUtils.normalizeRows(
+        await query('PRAGMA table_info($quotedTable)'),
       );
-      final List<Map<String, dynamic>> rows = ServerUtils.normalizeRows(raw);
+      final names = <String>[];
+      final projection = <String>[];
+      final blobCols = <String>[];
+      for (final col in columns) {
+        final name = col[ServerConstants.jsonKeyName] as String?;
+        // A nameless column cannot be addressed; skip rather than abort.
+        if (name == null || name.isEmpty) continue;
+        final type = col[ServerConstants.jsonKeyType] as String? ?? '';
+        final ident = ServerUtils.quoteIdent(name);
+        names.add(name);
+        if (!includeBlobs && BlobSafeSelect.isBlobColumn(type)) {
+          blobCols.add(name);
+          projection.add('NULL AS $ident');
+        } else {
+          projection.add(ident);
+        }
+      }
+      // No column info (table vanished / PRAGMA failed): fall back to `*`,
+      // still paged and capped, so the row bound holds regardless.
+      final selectList = projection.isEmpty ? '*' : projection.join(', ');
+      if (blobCols.isNotEmpty) {
+        out.writeln(
+          '-- BLOB columns written as NULL (use ?blobs=true to include): '
+          '$table(${blobCols.join(', ')})',
+        );
+      }
 
-      if (rows.isNotEmpty) {
-        final firstRow = rows.firstOrNull;
+      int written = 0;
+      while (written < cap) {
+        // Never request more than the remaining allowance so the cap is exact.
+        final int pageLimit = (cap - written) < ServerConstants.dumpPageSize
+            ? cap - written
+            : ServerConstants.dumpPageSize;
+        final rows = ServerUtils.normalizeRows(
+          await query(
+            'SELECT $selectList FROM $quotedTable '
+            'LIMIT $pageLimit OFFSET $written',
+          ),
+        );
+        if (rows.isEmpty) break;
 
-        if (firstRow != null) {
-          final keys = firstRow.keys.toList();
+        for (final row in rows) {
+          // Column identifiers are quoted: names come from live row keys and
+          // may contain quotes if the schema was crafted that way.
+          final keys = names.isNotEmpty ? names : row.keys.toList();
+          if (keys.isEmpty) continue;
+          final colList = keys.map(ServerUtils.quoteIdent).join(', ');
+          final values = keys
+              .map((k) => ServerUtils.sqlLiteral(row[k]))
+              .join(', ');
+          out.writeln('INSERT INTO $quotedTable ($colList) VALUES ($values);');
+        }
+        written += rows.length;
+        if (onPageWritten != null) await onPageWritten();
+        // A short page means the table is exhausted.
+        if (rows.length < pageLimit) break;
+      }
 
-          if (keys.isNotEmpty) {
-            // Quoted column identifiers (audit H2) — column names come from
-            // the live row keys, which can contain arbitrary characters
-            // (e.g. a double quote) if the schema itself was crafted that way.
-            final colList = keys
-                .map((k) => ServerUtils.quoteIdent(k))
-                .join(', ');
-
-            for (final row in rows) {
-              final values = keys
-                  .map((k) => ServerUtils.sqlLiteral(row[k]))
-                  .join(', ');
-
-              buffer.writeln(
-                'INSERT INTO ${ServerUtils.quoteIdent(table)} '
-                '($colList) VALUES ($values);',
-              );
-            }
-          }
+      // The cap was hit: count the table so a clipped dump is never mistaken
+      // for a complete backup.
+      if (written >= cap) {
+        final countRows = ServerUtils.normalizeRows(
+          await query('SELECT COUNT(*) AS c FROM $quotedTable'),
+        );
+        final total = countRows.isEmpty
+            ? null
+            : (countRows.first['c'] as num?)?.toInt();
+        if (total != null && total > written) {
+          out.writeln('-- TRUNCATED: $table ($total rows, $written written)');
         }
       }
     }
+  }
+
+  /// Collects [writeFullDump] into a string. Retained for tests and small
+  /// databases only; the HTTP path streams via [writeFullDump] instead.
+  Future<String> getFullDumpSql(
+    DriftDebugQuery query, {
+    int maxRowsPerTable = ServerConstants.dumpMaxRowsPerTable,
+    bool includeBlobs = false,
+  }) async {
+    final buffer = StringBuffer();
+    await writeFullDump(
+      buffer,
+      query,
+      maxRowsPerTable: maxRowsPerTable,
+      includeBlobs: includeBlobs,
+    );
 
     return buffer.toString();
   }
 
-  /// Sends full dump (schema + data) as downloadable SQL file.
+  /// Streams the full dump (schema + data) as a downloadable SQL file.
+  ///
+  /// [params] are the request query parameters: `maxRows` lowers the
+  /// per-table cap, `blobs=true` includes BLOB contents.
   Future<void> sendFullDump(
     HttpResponse response,
-    DriftDebugQuery query,
-  ) async {
+    DriftDebugQuery query, [
+    Map<String, String> params = const <String, String>{},
+  ]) async {
     final res = response;
-    final String dump = await getFullDumpSql(query);
+    final int maxRows =
+        int.tryParse(params[ServerConstants.queryParamMaxRows] ?? '') ??
+        ServerConstants.dumpMaxRowsPerTable;
+    final bool blobs =
+        params[ServerConstants.queryParamBlobs] == ServerConstants.valueTrue;
 
     res.statusCode = HttpStatus.ok;
     _ctx.setAttachmentHeaders(res, ServerConstants.attachmentDumpSql);
-    res.write(dump);
+    try {
+      await writeFullDump(
+        res,
+        query,
+        maxRowsPerTable: maxRows,
+        includeBlobs: blobs,
+        // Flush per page: bounds the response buffer and applies socket
+        // backpressure so a slow client cannot make the dump pile up in RAM.
+        onPageWritten: res.flush,
+      );
+    } on Object catch (error, stack) {
+      // Headers are already sent, so the status cannot change; record the
+      // failure in-band so the file is not mistaken for a complete dump.
+      _ctx.logError(error, stack);
+      res.writeln('-- DUMP ABORTED: $error');
+    }
     await res.close();
   }
 

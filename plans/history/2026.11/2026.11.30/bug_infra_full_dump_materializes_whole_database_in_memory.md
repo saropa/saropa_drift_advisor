@@ -1,10 +1,10 @@
 # BUG: `GET /api/dump` materializes the entire database as one in-memory string, with BLOBs hex-expanded 2×
 
-**Status: Open**
+**Status: Fixed**
 
 Created: 2026-09-02
 Component: Server
-File: `lib/src/server/schema_handler.dart` (lines ~515-568), `lib/src/server/server_utils.dart` (line ~250)
+File: `lib/src/server/schema_handler.dart` (`writeFullDump`, `sendFullDump`), `lib/src/server/server_utils.dart` (line ~250)
 Severity: Crash
 
 ---
@@ -169,7 +169,13 @@ copies it again. The signature is the defect, not just the loop.
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+- `schema_handler.dart`: new `writeFullDump(StringSink, ...)` streams schema then each table in
+  `ServerConstants.dumpPageSize` (500) row `LIMIT/OFFSET` pages; per-table cap
+  `dumpMaxRowsPerTable` (50k, `?maxRows=` may only lower it); `-- TRUNCATED: t (N rows, n written)`
+  marker when capped; BLOB columns projected as `NULL` unless `?blobs=true`; flush per page;
+  in-band `-- DUMP ABORTED` on mid-stream failure. `getFullDumpSql` is now a thin buffer wrapper.
+- `router.dart` passes request query params; `server_constants.dart` gains the new constants.
+- Tests added in `test/schema_handler_test.dart` (paging, cap, marker, BLOB NULL/opt-in).
 
 ---
 
@@ -189,3 +195,8 @@ copies it again. The signature is the defect, not just the loop.
   of the fix.
 - Frequency: deterministic for a database over the memory budget. A single unauthenticated GET is
   enough, so it is also a trivial local denial-of-service.
+
+
+## Finish Report (2026-11-30)
+
+Scope: Dart server (lib/, test/). `GET /api/dump` now streams in 500-row pages, caps each table at 50k rows (`?maxRows=` can only lower it), writes BLOB columns as NULL unless `?blobs=true`, flushes per page, and emits `-- TRUNCATED` / `-- DUMP ABORTED` markers. Verified: `dart test` on schema_handler, anomaly_detector, compare_handler, declared_relationships tests (112 passed); `dart analyze lib/src/server test/schema_handler_test.dart` clean. Known limits: LIMIT/OFFSET without ORDER BY relies on SQLite scan order; a table modified mid-dump can yield skipped or duplicate rows.

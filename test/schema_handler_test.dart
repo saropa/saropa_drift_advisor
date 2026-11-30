@@ -856,6 +856,89 @@ void main() {
         expect(sql, contains('INSERT INTO "alpha"'));
         expect(sql, contains('INSERT INTO "beta"'));
       });
+
+      // Wraps the mock so SELECT honors LIMIT/OFFSET over [total] synthetic
+      // rows, and COUNT(*) reports [total]; records every SELECT issued.
+      Future<List<Map<String, dynamic>>> Function(String) pagedQuery(
+        int total,
+        List<String> selects, {
+        String type = 'INTEGER',
+      }) {
+        final base = mockQueryWithTables(
+          tableColumns: {
+            'big': [
+              {'name': 'id', 'type': 'INTEGER', 'pk': 1},
+              {'name': 'data', 'type': type, 'pk': 0},
+            ],
+          },
+        );
+        return (String sql) async {
+          if (sql.startsWith('SELECT COUNT(*)')) {
+            return [
+              <String, dynamic>{'c': total},
+            ];
+          }
+          if (sql.startsWith('SELECT ') && sql.contains('FROM "big"')) {
+            selects.add(sql);
+            final m = RegExp(r'LIMIT (\d+) OFFSET (\d+)').firstMatch(sql)!;
+            final limit = int.parse(m.group(1)!);
+            final offset = int.parse(m.group(2)!);
+            final end = (offset + limit) > total ? total : offset + limit;
+            return [
+              for (var i = offset; i < end; i++)
+                <String, dynamic>{'id': i, 'data': i},
+            ];
+          }
+          return base(sql);
+        };
+      }
+
+      test('pages rows and caps per table with TRUNCATED marker', () async {
+        final selects = <String>[];
+        final handler = SchemaHandler(createTestContext());
+
+        final sql = await handler.getFullDumpSql(
+          pagedQuery(2000, selects),
+          maxRowsPerTable: 1200,
+        );
+
+        // 1200 rows written across 500/500/200 pages; no page exceeds 500.
+        expect(RegExp('INSERT INTO "big"').allMatches(sql).length, 1200);
+        expect(selects.length, 3);
+        expect(selects.last, contains('LIMIT 200 OFFSET 1000'));
+        expect(sql, contains('-- TRUNCATED: big (2000 rows, 1200 written)'));
+      });
+
+      test('no TRUNCATED marker when the table fits under the cap', () async {
+        final selects = <String>[];
+        final handler = SchemaHandler(createTestContext());
+
+        final sql = await handler.getFullDumpSql(pagedQuery(10, selects));
+
+        expect(RegExp('INSERT INTO "big"').allMatches(sql).length, 10);
+        expect(sql, isNot(contains('TRUNCATED')));
+      });
+
+      test(
+        'BLOB columns are NULL by default and kept with includeBlobs',
+        () async {
+          final selects = <String>[];
+          final handler = SchemaHandler(createTestContext());
+
+          final off = await handler.getFullDumpSql(
+            pagedQuery(1, selects, type: 'BLOB'),
+          );
+          expect(selects.single, contains('NULL AS "data"'));
+          expect(off, contains('-- BLOB columns written as NULL'));
+
+          final selectsOn = <String>[];
+          await handler.getFullDumpSql(
+            pagedQuery(1, selectsOn, type: 'BLOB'),
+            includeBlobs: true,
+          );
+          expect(selectsOn.single, isNot(contains('NULL AS')));
+        },
+      );
     });
   });
 }
