@@ -460,7 +460,13 @@ abstract final class VmServiceBridge {
     if (gate != null) return gate;
 
     try {
-      final data = await router.getPerformanceData();
+      // Optional override so the extension's slowThresholdMs setting applies
+      // over the VM service path exactly as it does over HTTP; a missing or
+      // non-positive/unparseable value falls back to the server default.
+      final parsed = int.tryParse(params['slowThresholdMs'] ?? '');
+      final data = await router.getPerformanceData(
+        slowThresholdMs: (parsed != null && parsed > 0) ? parsed : null,
+      );
       return developer.ServiceExtensionResponse.result(jsonEncode(data));
     } on Object catch (e) {
       return developer.ServiceExtensionResponse.error(
