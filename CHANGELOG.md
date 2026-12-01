@@ -59,6 +59,7 @@ Open VSX releases no longer depend on a stored token. [saropa.com](https://sarop
 ### Internal
 
 - **Open VSX trusted publishing.** The `ext-v*` tag push now starts a GitHub Actions workflow that builds the extension and publishes it to Open VSX with OIDC (no `OVSX_PAT`); `--openvsx-local` keeps the local token upload as a fallback.
+- **Local release no longer uploads to Open VSX by itself.** Step 14 of the extension publish flow now defers to the CI workflow (and prints its Actions URL) unless `--openvsx-local` is given; before, it also uploaded with a stored token or prompted for one.
 - **Extension package excludes local output folders.** `.saropa/`, `reports/`, `.dart_tool/`, `.dev/` and `scripts/` are excluded from the `.vsix`, and the packaging check rejects an archive that contains them.
 
 ## [4.6.2]

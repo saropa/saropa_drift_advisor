@@ -435,8 +435,14 @@ def _run_publish_steps(
     heading("Step 14 \u00b7 Publish to Open VSX")
     if stores == "vscode_only":
         info("Skipping (publish to VS Code Marketplace only).")
-    else:
+    elif openvsx_local():
+        # Explicit fallback: upload from this machine with OVSX_PAT.
         _publish_openvsx_step(vsix_path, results)
+    else:
+        # Bug fix: this step used to upload (and prompt for a token) unconditionally, so a
+        # local release double-published alongside the tag-triggered CI run. CI owns Open VSX
+        # unless --openvsx-local was given.
+        print_workflow_hint()
 
     heading("Step 15 \u00b7 GitHub Release")
     if not run_step("GitHub release",
