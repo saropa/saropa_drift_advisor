@@ -15,6 +15,10 @@ Usage:
     python scripts/publish.py dart --bump minor   # Bump version before validation
     python scripts/publish.py --resume            # Retry publish from last checkpoint
     python scripts/publish.py analyze --ci        # Non-interactive (all prompts use defaults)
+    python scripts/publish.py extension --openvsx-local  # Also upload to Open VSX from here (OVSX_PAT)
+
+Open VSX is normally published by .github/workflows/publish-extension.yml (OIDC, no token)
+after the ext-v tag push. CI only: --ci-build TAG [--ci-source DIR], --ci-openvsx VSIX.
 
 Exit codes match the ExitCode enum in modules/constants.py.
 """
@@ -146,6 +150,8 @@ _CLI_FLAGS = [
     ("--auto-install", "Auto-install .vsix without prompting (CI)."),
     ("--no-logo", "Suppress the Saropa ASCII art logo."),
     ("--resume", "Skip analysis and retry publish from the last checkpoint."),
+    ("--openvsx-local", "Also publish to Open VSX from this machine with OVSX_PAT "
+                        "(fallback; CI normally publishes it after the tag push)."),
 ]
 
 # Map of target names to human-readable descriptions.
@@ -235,7 +241,26 @@ def parse_args() -> argparse.Namespace:
     for flag, help_text in _CLI_FLAGS:
         parser.add_argument(flag, action="store_true", help=help_text)
 
+    # CI-only modes used by the publish-extension workflow. Mutually exclusive: one run either
+    # builds or uploads, never both, so each job keeps its own permissions.
+    ci_group = parser.add_mutually_exclusive_group()
+    ci_group.add_argument("--ci-build", metavar="TAG",
+                          help="CI only: verify TAG against package.json and package the .vsix.")
+    ci_group.add_argument("--ci-openvsx", metavar="VSIX",
+                          help="CI only: publish VSIX to Open VSX with trusted publishing.")
+    parser.add_argument("--ci-source", metavar="DIR", default=None,
+                        help="CI only: checkout to package (with --ci-build).")
+
     args = parser.parse_args()
+
+    # --ci-source alone would be ignored and a real release would start: refuse it.
+    if args.ci_source is not None and args.ci_build is None:
+        parser.error("--ci-source is only valid with --ci-build")
+    # `is not None`, not truthiness: an empty TAG must still take the CI path and fail the
+    # version check rather than fall through to the interactive release flow.
+    args.ci_mode = args.ci_build is not None or args.ci_openvsx is not None
+    if args.ci_mode:
+        return args
 
     # --ci implies --yes and --no-logo, and activates the global CI_MODE
     # flag so every interactive helper in display.py returns defaults.
@@ -608,7 +633,9 @@ def main() -> int:
     # The --no-logo and --ci flags are checked via sys.argv *before* argparse
     # runs so the logo can be suppressed before the argument parser fires.
     # --ci implies --no-logo to keep non-interactive output clean.
-    if "--no-logo" not in sys.argv and "--ci" not in sys.argv:
+    # The --ci-* flags (workflow runs) also suppress the logo to keep the runner log clean.
+    if ("--no-logo" not in sys.argv and "--ci" not in sys.argv
+            and not any(a.startswith("--ci-") for a in sys.argv)):
         show_logo()
 
     # Open a log file that mirrors all console output for later review.
@@ -761,6 +788,18 @@ def _main_inner() -> int:
     Returns an integer exit code.
     """
     args = parse_args()
+
+    # ── CI modes (workflow only) ──
+    # Return before any release step: these must never commit, push, tag or release.
+    if args.ci_mode:
+        from modules.ci_release import ci_build, ci_openvsx
+        if args.ci_build is not None:
+            return ci_build(args.ci_build, args.ci_source)
+        return ci_openvsx(args.ci_openvsx)
+
+    # Remember the local Open VSX fallback for the publish steps (not passed through them).
+    from modules.ci_release import set_openvsx_local
+    set_openvsx_local(args.openvsx_local)
 
     # ── Resume from checkpoint ──
     # When --resume is passed, skip the entire analysis phase and jump

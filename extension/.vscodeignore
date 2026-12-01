@@ -12,3 +12,11 @@ package-lock.json
 !README.md
 !CHANGELOG.md
 !ABOUT_SAROPA.md
+
+# Local generated/working folders. vsce packages the working tree, not git, so these leaked
+# into locally built VSIX files; a clean CI checkout never has them.
+.saropa/**
+reports/**
+.dart_tool/**
+.dev/**
+scripts/**

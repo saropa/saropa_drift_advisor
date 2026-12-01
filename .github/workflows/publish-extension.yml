@@ -1,0 +1,106 @@
+# Publishes the VS Code extension to Open VSX with trusted publishing (OIDC, no stored token).
+# The Marketplace and the GitHub release are done locally by scripts/publish.py, whose
+# extension tag push (ext-vX.Y.Z) starts this workflow. The release logic lives in that
+# script; this file only provides the machines, tools and permissions.
+# Separate from publish.yml (pub.dev, tags v*): "v*" does not match "ext-v*", so the two never
+# fire for the same tag.
+# The file name must stay publish-extension.yml: the trusted publisher on open-vsx.org names it.
+name: publish-extension
+
+on:
+  push:
+    # Extension tags only, so branch pushes and package (v*) tags never publish here.
+    tags:
+      - "ext-v[0-9]+.[0-9]+.[0-9]+"
+  # Retry for a tag whose run failed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing extension tag to publish, for example ext-v4.6.2"
+        required: true
+        type: string
+
+# Read-only by default; only the publish job adds the OIDC permission.
+permissions:
+  contents: read
+
+# One run per tag at a time, never cancelled halfway through an upload.
+concurrency:
+  group: publish-extension-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # The typed tag on a manual run, the pushed tag otherwise. Reaches shell steps only through
+  # this environment variable, never interpolated into script text.
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  # ovsx needs Node 22 or later.
+  NODE_VERSION: "24"
+  # Windows would otherwise use a legacy code page for the script's input and output.
+  PYTHONUTF8: "1"
+
+jobs:
+  # Separate from publishing so that npm dependencies and build scripts never run in a job
+  # that can request an OIDC token.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # Two checkouts: "tooling" is the workflow's own ref and supplies only the release script,
+      # so a retry on a tag whose script is older (or lacks the CI modes) still works.
+      - uses: actions/checkout@v7
+        with:
+          path: tooling
+          persist-credentials: false
+      # "source" is what gets packaged.
+      - uses: actions/checkout@v7
+        with:
+          path: source
+          # The tag, not the dispatching branch: the package must come from the tagged commit.
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      # Node for npm ci, the TypeScript build and vsce packaging.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Exactly the dependencies locked in the tag. --ignore-scripts skips husky and the
+      # prepare-time compile (there is no git hook setup on a runner); packaging compiles.
+      - run: npm ci --ignore-scripts
+        working-directory: source/extension
+      # Verifies the tag against package.json, then packages and checks the .vsix.
+      # The tag is passed through the environment so typed input is never parsed as shell code.
+      - run: python3 tooling/scripts/publish.py --ci-build "$RELEASE_TAG" --ci-source source
+        shell: bash
+      # Hands the file to the publish job.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: "source/extension/*.vsix"
+          if-no-files-found: error
+
+  publish:
+    # Only after the build job passed its checks.
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      # Needed to check out the publish script.
+      contents: read
+      # Lets ovsx request the OIDC ID token that Open VSX exchanges for a publishing token.
+      id-token: write
+    steps:
+      # The workflow's own ref, for scripts/publish.py only; nothing is built here.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Node for npx, which runs the pinned ovsx.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # The .vsix the build job packaged and checked, so exactly that file is published.
+      - uses: actions/download-artifact@v8
+        with:
+          name: vsix
+          path: dist
+      # Trusted publishing: ovsx exchanges the OIDC token for a short-lived token; no secret is
+      # stored, and publish.py removes OVSX_PAT from the environment so a stored token cannot
+      # override OIDC.
+      - run: python3 scripts/publish.py --ci-openvsx dist/*.vsix
+        shell: bash

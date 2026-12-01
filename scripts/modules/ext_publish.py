@@ -17,6 +17,7 @@ from modules.constants import (
     TAG_PREFIX,
 )
 from modules.display import ask_yn, fail, heading, info, ok, print_cmd_output, warn
+from modules.ci_release import CI_WORKFLOW, forbidden_entries, openvsx_local, print_workflow_hint
 from modules.ext_prereqs import get_ovsx_pat
 from modules.l10n.bundles import HOST_L10N_DIR
 from modules.utils import run, run_step
@@ -35,7 +36,11 @@ def confirm_publish(version: str) -> bool:
     print(f"    1. Commit and push to origin")
     print(f"    2. Create git tag {tag}")
     print(f"    3. Publish to VS Code Marketplace")
-    print(f"    4. Publish to Open VSX (Cursor / VSCodium, if OVSX_PAT set)")
+    # Open VSX is uploaded by the tag-triggered workflow unless --openvsx-local was given.
+    if openvsx_local():
+        print(f"    4. Publish to Open VSX from here (--openvsx-local, OVSX_PAT)")
+    else:
+        print(f"    4. Open VSX is published by CI ({CI_WORKFLOW}) after the tag push")
     print(f"    5. Create GitHub release with .vsix")
     print(f"\n  {C.RED}These actions are irreversible.{C.RESET}")
     return ask_yn("Proceed with publish?", default=False)
@@ -145,6 +150,14 @@ def _verify_vsix_contents(vsix_path: str) -> bool:
             missing = [f for f in _REQUIRED_VSIX_FILES if f not in names]
     except (zipfile.BadZipFile, OSError) as exc:
         fail(f"Cannot read VSIX archive: {exc}")
+        return False
+
+    # Local generated folders (.saropa/, reports/ ...) leak into a locally built VSIX because
+    # vsce packages the working tree, not git. Refuse such a package before it is published.
+    leaked = forbidden_entries(names)
+    if leaked:
+        fail(f"VSIX contains local-only files: {', '.join(leaked[:5])}")
+        info("Add them to extension/.vscodeignore and package again.")
         return False
 
     if missing:
@@ -316,10 +329,12 @@ def _check_publish_credentials(
             return False
     else:
         info("Skipping vsce PAT (publish to Open VSX only).")
-    if stores in ("both", "openvsx_only"):
+    # A stored Open VSX token is only needed for the --openvsx-local fallback: CI publishes
+    # with OIDC, so asking for it otherwise would suggest a secret that is not used.
+    if openvsx_local() and stores in ("both", "openvsx_only"):
         run_step("OVSX PAT", check_ovsx_token, results)
     else:
-        info("Skipping OVSX PAT (publish to VS Code Marketplace only).")
+        info("Skipping OVSX PAT (Open VSX is published by CI).")
     return True
 
 

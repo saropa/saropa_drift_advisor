@@ -534,6 +534,27 @@ The Dart pipeline runs pub.dev score checks (downgrade + analyze, dependency up-
 
 - **Stale override check:** `python scripts/check_stale_overrides.py [--pubspec PATH] [--flutter]` — classifies `dependency_overrides` as required vs safe-to-remove by running a version solve with each override removed.
 
+### Extension and Open VSX
+
+`python scripts/publish.py extension` publishes the VS Code Marketplace build and creates the GitHub release locally, then pushes the tag `ext-vX.Y.Z`. That tag starts `.github/workflows/publish-extension.yml`, which builds the `.vsix` from the tag (no OIDC) and publishes it to Open VSX in a separate job using trusted publishing (OIDC, no stored token). The pub.dev workflow (`publish.yml`, tags `v*`) never fires for `ext-v*` tags.
+
+- **Watch it:** the script prints the workflow's Actions URL after the tag push. A successful local run does not mean Open VSX has the version.
+- **Retry:** Actions, "publish-extension", Run workflow, enter the existing tag (for example `ext-v4.6.2`). Already published versions are skipped.
+- **Fallback:** `python scripts/publish.py extension --openvsx-local` also uploads from this machine with `OVSX_PAT`.
+- **Trusted publisher (one-time, manual, owner only):** at open-vsx.org, Settings, Trusted Publishers, register:
+
+  | Field | Value |
+  | --- | --- |
+  | Namespace | `saropa` |
+  | Provider | GitHub |
+  | Extension name | `drift-viewer` |
+  | GitHub owner / repository | `saropa` / `saropa_drift_advisor` |
+  | Workflow filename | `publish-extension.yml` (must match the file under `.github/workflows/` exactly; renaming it breaks publishing) |
+  | Environment | optional; none is configured |
+
+  Trust scope: with no environment, anyone who can run that workflow file (write access to the repository, on any branch or tag) can publish through the registration. Add a GitHub environment with required reviewers, and enter its name in the registration and in the `publish` job, to narrow that.
+- The workflow has not yet run on a GitHub runner; the first tag after it lands is its first real run.
+
 **Manual:** Bump version in `pubspec.yaml`, then `git tag v4.x.x` and `git push origin v4.x.x`. GitHub Actions publishes to pub.dev.
 
 - [Package on pub.dev](https://pub.dev/packages/saropa_drift_advisor)

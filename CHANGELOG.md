@@ -52,6 +52,15 @@ Full release history: <https://saropa.com/developers/saropa-drift-advisor/change
 
 ---
 
+## [4.6.3] - Unreleased
+
+Open VSX releases no longer depend on a stored token. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-6-3)
+
+### Internal
+
+- **Open VSX trusted publishing.** The `ext-v*` tag push now starts a GitHub Actions workflow that builds the extension and publishes it to Open VSX with OIDC (no `OVSX_PAT`); `--openvsx-local` keeps the local token upload as a fallback.
+- **Extension package excludes local output folders.** `.saropa/`, `reports/`, `.dart_tool/`, `.dev/` and `scripts/` are excluded from the `.vsix`, and the packaging check rejects an archive that contains them.
+
 ## [4.6.2]
 
 Brings the 4.6 changes to pub.dev: 4.6.0 and 4.6.1 never reached it. [saropa.com](https://saropa.com/developers/saropa-drift-advisor/changelog/#v4-6-2)
