@@ -63,7 +63,8 @@
         "**/DerivedData/**": true,
         "extension/drift-viewer-4.5.1.vsix": true,
         "extension/drift-viewer-4.6.0.vsix": true,
-        "drift-viewer-4.6.1.vsix": true
+        "drift-viewer-4.6.1.vsix": true,
+        "drift-viewer-4.6.2.vsix": true
     },
     "saropaCapture.integrations.adapters": [
         "packages",
