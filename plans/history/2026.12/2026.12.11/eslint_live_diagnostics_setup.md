@@ -1,6 +1,8 @@
 # PROPOSAL: Show lint warnings and type errors live in the Problems panel
 
-**Status: Open**
+**Status: Done**
+
+Resolved 2026-12-11 with Oxlint (type-aware, through `oxlint-tsgolint`) instead of ESLint, so the package stays on TypeScript 7. Config: `extension/.oxlintrc.json`.
 
 Filed: 2026-12-11, at the owner's request, from saropa_translate.
 

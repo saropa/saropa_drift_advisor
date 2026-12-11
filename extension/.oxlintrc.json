@@ -1,0 +1,30 @@
+// Oxlint config for the extension's TypeScript, used by `npm run lint`, the "lint extension"
+// task and the Oxc VS Code extension. Oxlint is used instead of ESLint because typescript-eslint
+// does not support TypeScript 7. The compiler already reports type errors; these rules cover
+// what it accepts.
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // The type-aware rules run through the oxlint-tsgolint package, which reads tsconfig.json.
+  "options": { "typeAware": true },
+  "plugins": ["typescript", "unicorn", "oxc"],
+  // Only "correctness" (code that is wrong or useless): the stricter categories are too noisy
+  // for a code base that has never been linted.
+  "categories": { "correctness": "warn" },
+  // out/ is compiler output; linting it would repeat every finding on generated code.
+  "ignorePatterns": ["out/**", "node_modules/**"],
+  "rules": {
+    // A promise nobody awaits loses its error, and the user's click then does nothing visible.
+    "typescript/no-floating-promises": "warn",
+    // An async function where a plain callback or a boolean is expected: rejections go
+    // unhandled, and `if (promise)` is always true.
+    "typescript/no-misused-promises": "warn",
+    // Dead names hide mistakes. A leading underscore marks one that is unused on purpose.
+    "no-unused-vars": [
+      "warn",
+      { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_", "caughtErrorsIgnorePattern": "^_" }
+    ],
+    // Off on purpose: both flood on values parsed from JSON and webview messages.
+    "typescript/no-base-to-string": "off",
+    "typescript/restrict-template-expressions": "off"
+  }
+}

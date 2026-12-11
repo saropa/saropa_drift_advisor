@@ -4,6 +4,8 @@ test/**
 out/test/**
 tsconfig.json
 .mocharc.yml
+# Lint config is a development file only.
+.oxlintrc.json
 node_modules/**
 .gitignore
 package-lock.json

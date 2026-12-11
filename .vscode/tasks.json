@@ -15,6 +15,47 @@
       "presentation": { "reveal": "silent", "panel": "shared" }
     },
     {
+      // The editor reports mainly on open files. This lints all of extension/src so every
+      // finding is listed in the Problems tab. `npm run lint` runs oxlint, then the type check.
+      "label": "lint extension",
+      "type": "shell",
+      "command": "npm run lint",
+      // The lint script and .oxlintrc.json are in extension/.
+      "options": { "cwd": "${workspaceFolder}/extension" },
+      // Runs when the folder opens, so the list is there without anyone starting it.
+      "runOptions": { "runOn": "folderOpen" },
+      // Quiet: the result belongs in the Problems tab, so the terminal stays hidden
+      // and never takes focus.
+      "presentation": {
+        "reveal": "never",
+        "focus": false,
+        "panel": "dedicated",
+        "showReuseMessage": false,
+        "clear": true
+      },
+      "problemMatcher": [
+        {
+          "owner": "oxlint",
+          "source": "oxlint",
+          // oxlint prints paths relative to extension/, not to the workspace root.
+          "fileLocation": ["relative", "${workspaceFolder}/extension"],
+          // One line per finding (--format=unix):
+          // "path:line:column: message [Warning/plugin(rule)]"
+          "pattern": {
+            "regexp": "^(.+?):(\\d+):(\\d+): (.*) \\[(Warning|Error)(?:/(.+))?\\]$",
+            "file": 1,
+            "line": 2,
+            "column": 3,
+            "message": 4,
+            "severity": 5,
+            "code": 6
+          }
+        },
+        // Type errors from the second half of the script, with the same path base.
+        { "base": "$tsc", "fileLocation": ["relative", "${workspaceFolder}/extension"] }
+      ]
+    },
+    {
       "label": "Open Saropa Drift",
       "type": "shell",
       "command": "start",

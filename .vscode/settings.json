@@ -12,6 +12,10 @@
     // TypeScript project-wide error reporting for the extension subfolder
     // Shows ALL errors in Problems panel, not just open files
     "typescript.tsserver.experimental.enableProjectDiagnostics": true,
+    // Oxc extension: the lint config is in the extension subfolder, so name it here, which
+    // makes it the root config. Type-aware rules need the oxlint-tsgolint package there.
+    "oxc.configPath": "extension/.oxlintrc.json",
+    "oxc.typeAware": true,
     "saropaLints.enabled": true,
     "saropaLints.sidebar.showPackageVibrancy": true,
     "saropaLints.sidebar.showSummary": true,

@@ -1922,7 +1922,8 @@
     "generate:nls-coverage": "node scripts/nls-coverage.mjs",
     "verify:nls-coverage": "node scripts/nls-coverage.mjs --check",
     "watch": "tsc -watch -p ./",
-    "lint": "tsc --noEmit -p ./",
+    "lint": "oxlint --format=unix src && npm run typecheck",
+    "typecheck": "tsc --noEmit -p ./",
     "pretest": "npm run compile",
     "test": "node --max-old-space-size=4096 node_modules/mocha/bin/mocha.js",
     "prepare": "husky",
@@ -1943,6 +1944,8 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
     "mocha": "^12.0.3",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "sinon": "^22.1.0",
     "typescript": "^7.0.2"
   }
