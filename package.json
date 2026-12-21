@@ -20,9 +20,9 @@
     "esbuild": "^0.28.2",
     "husky": "^9.1.7",
     "sass": "^1.108",
-    "typescript": "^7.0"
+    "typescript": "^7.1"
   },
   "dependencies": {
-    "sql-formatter": "^15.10.0"
+    "sql-formatter": "^15.10.1"
   }
 }
